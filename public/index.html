@@ -81,5 +81,21 @@ const supabaseClient = window.supabase.createClient(
 
 console.log('Global Darts League database connected!');
 </script>
+  
+<!-- SUPABASE CONNECTION -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://wppyskvrjdvtmkuefyzd.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk";
+
+const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+console.log("Global Darts League database connected!");
+</script>
 </body>
 </html>
