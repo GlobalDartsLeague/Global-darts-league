@@ -397,7 +397,17 @@ async function displayDivisions() {
         list.appendChild(card);
     });
 }
+function filterDivisions(platform, button) {
+    currentFilter = platform;
 
+    document.querySelectorAll(".filters button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    displayDivisions();
+}
 async function registerPlayer() {
     const name = document.getElementById("registerName").value.trim();
     const email = document.getElementById("registerEmail").value.trim();
