@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global Darts League | Season 7</title>
+<title>Global Darts League | Season 8</title>
 <style>.auth-box {
     background:#1b2333;
     border:1px solid #d4a62a;
@@ -171,7 +171,7 @@ footer {
 
 <header>
     <h1>GLOBAL DARTS LEAGUE</h1>
-    <p>SEASON 7 🎯</p>
+    <p>SEASON 8 🎯</p>
 </header>
 
 <nav>
@@ -180,7 +180,7 @@ footer {
 </nav>
 
 <section class="hero" id="home">
-    <h2>WELCOME TO SEASON 7</h2>
+    <h2>WELCOME TO SEASON 8</h2>
     <p>
         Compete. Improve. Climb the rankings.<br>
         Your journey to becoming a GDL champion starts here!
@@ -237,7 +237,7 @@ footer {
 </section>
 <section class="container" id="divisions">
 
-    <h2 class="section-title">SEASON 7 DIVISIONS</h2>
+    <h2 class="section-title">SEASON 8 DIVISIONS</h2>
 
     <p style="text-align:center;color:#ccc">
         Choose your platform to explore the available divisions.
@@ -256,7 +256,7 @@ footer {
 
 <footer>
     GLOBAL DARTS LEAGUE 🎯<br>
-    SEASON 7
+    SEASON 8
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -276,7 +276,7 @@ let currentFilter = "all";
 async function loadDivisions() {
     const message = document.getElementById("message");
 
-    message.textContent = "Loading Season 7 divisions...";
+    message.textContent = "Loading Season 8 divisions...";
 
     try {
         const { data, error } = await client
@@ -297,7 +297,7 @@ async function loadDivisions() {
         }
 
         message.textContent =
-            divisions.length + " Season 7 divisions loaded successfully.";
+            divisions.length + " Season 8 divisions loaded successfully.";
 
         displayDivisions();
 
