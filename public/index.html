@@ -433,31 +433,39 @@ async function updateAccountStatus() {
     const loginArea = document.getElementById("loginArea");
     const logoutButton = document.getElementById("logoutButton");
 
+    const adminArea = document.getElementById("adminArea");
+
     if (session) {
         const { data: profile, error } = await client
             .from("profiles")
-            .select("display_name")
+            .select("display_name, role")
             .eq("id", session.user.id)
             .maybeSingle();
-console.log("PROFILE DATA:", profile);
-console.log("PROFILE ERROR:", error);
 
-if (profile && profile.display_name) {
-    status.textContent = "Logged in as: " + profile.display_name;
-} else {
-    status.textContent = error
-        ? "PROFILE ERROR: " + error.message
-        : "NO PROFILE MATCH: " + session.user.id;
-}
+        if (error) {
+            status.textContent = "Profile error: " + error.message;
+        } else if (profile) {
+            status.textContent = "PLAYER ACCOUNT 🎯 Logged in as: "
+                + profile.display_name;
+
+            if (profile.role === "super_admin") {
+                status.textContent += " | MAIN ADMIN";
+                adminArea.style.display = "block";
+            } else {
+                adminArea.style.display = "none";
+            }
+        }
 
         registerArea.style.display = "none";
         loginArea.style.display = "none";
         logoutButton.style.display = "block";
+
     } else {
         status.textContent = "You are not logged in.";
         registerArea.style.display = "block";
         loginArea.style.display = "block";
         logoutButton.style.display = "none";
+        adminArea.style.display = "none";
     }
 }
 
