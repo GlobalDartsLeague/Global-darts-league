@@ -186,7 +186,55 @@ footer {
         Your journey to becoming a GDL champion starts here!
     </p>
 </section>
+<section class="container" id="account">
 
+    <div class="auth-box">
+        <h2>PLAYER ACCOUNT 🎯</h2>
+
+        <div id="accountStatus">You are not logged in.</div>
+
+        <div id="registerArea">
+            <h3>Register</h3>
+
+            <input id="registerName"
+                   type="text"
+                   placeholder="Your player name">
+
+            <input id="registerEmail"
+                   type="email"
+                   placeholder="Email address">
+
+            <input id="registerPassword"
+                   type="password"
+                   placeholder="Password (minimum 6 characters)">
+
+            <button onclick="registerPlayer()">REGISTER</button>
+        </div>
+
+        <div id="loginArea">
+            <h3>Player Login</h3>
+
+            <input id="loginEmail"
+                   type="email"
+                   placeholder="Email address">
+
+            <input id="loginPassword"
+                   type="password"
+                   placeholder="Password">
+
+            <button onclick="loginPlayer()">LOG IN</button>
+        </div>
+
+        <button id="logoutButton"
+                onclick="logoutPlayer()"
+                style="display:none">
+            LOG OUT
+        </button>
+
+        <div id="authMessage"></div>
+    </div>
+
+</section>
 <section class="container" id="divisions">
 
     <h2 class="section-title">SEASON 7 DIVISIONS</h2>
