@@ -307,9 +307,13 @@ async function loadDivisions() {
     }
 }
 
-function displayDivisions() {
+
+async function displayDivisions() {
     const list = document.getElementById("divisionList");
     list.innerHTML = "";
+
+    const { data: sessionData } = await client.auth.getSession();
+    const session = sessionData.session;
 
     const filtered = currentFilter === "all"
         ? divisions
@@ -340,20 +344,46 @@ function displayDivisions() {
         season.textContent = "Season " + d.season;
 
         card.append(heading, platform, type, season);
+
+        if (session) {
+            const requestButton = document.createElement("button");
+            requestButton.textContent = "REQUEST TO JOIN";
+
+            requestButton.onclick = async () => {
+                requestButton.disabled = true;
+                requestButton.textContent = "SENDING REQUEST...";
+
+                const { error } = await client
+                    .from("division_join_requests")
+                    .insert({
+                        division_id: d.id,
+                        user_id: session.user.id
+                    });
+
+                if (error) {
+                    if (error.code === "23505") {
+                        requestButton.textContent = "REQUEST ALREADY SENT";
+                    } else {
+                        requestButton.textContent = "REQUEST FAILED";
+                        alert(error.message);
+                        requestButton.disabled = false;
+                    }
+                } else {
+                    requestButton.textContent = "REQUEST SENT ✓";
+                }
+            };
+
+            card.appendChild(requestButton);
+        } else {
+            const message = document.createElement("p");
+            message.textContent = "Log in to request to join.";
+            card.appendChild(message);
+        }
+
         list.appendChild(card);
     });
 }
 
-function filterDivisions(filter, button) {
-    currentFilter = filter;
-
-    document.querySelectorAll(".filters button")
-        .forEach(b => b.classList.remove("active"));
-
-    button.classList.add("active");
-
-    displayDivisions();
-}
 async function registerPlayer() {
     const name = document.getElementById("registerName").value.trim();
     const email = document.getElementById("registerEmail").value.trim();
