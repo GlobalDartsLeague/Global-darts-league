@@ -1,4 +1,186 @@
-<!-- SUPABASE CONNECTION -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Darts League | Season 7</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    background:#101522;
+    color:white;
+    font-family:Arial,sans-serif;
+}
+
+header {
+    background:#080c16;
+    padding:30px 15px;
+    text-align:center;
+    border-bottom:3px solid #d4a62a;
+}
+
+header h1 {
+    color:#e5b638;
+    font-size:30px;
+    margin:0;
+}
+
+header p {
+    color:#ccc;
+    margin:10px 0 0;
+}
+
+nav {
+    background:#171e2e;
+    padding:15px;
+    text-align:center;
+}
+
+nav a {
+    color:white;
+    text-decoration:none;
+    margin:0 12px;
+    font-weight:bold;
+}
+
+.hero {
+    text-align:center;
+    padding:45px 15px;
+    background:linear-gradient(135deg,#171e2e,#252c3d);
+}
+
+.hero h2 {
+    font-size:28px;
+    color:#e5b638;
+}
+
+.hero p {
+    color:#ddd;
+    line-height:1.6;
+}
+
+.container {
+    max-width:1000px;
+    margin:auto;
+    padding:25px 15px;
+}
+
+h2.section-title {
+    color:#e5b638;
+    text-align:center;
+}
+
+.filters {
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:10px;
+    margin:20px 0;
+}
+
+.filters button {
+    background:#252c3d;
+    border:1px solid #d4a62a;
+    color:white;
+    padding:12px 20px;
+    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.filters button.active,
+.filters button:hover {
+    background:#d4a62a;
+    color:#101522;
+}
+
+.division-card {
+    background:#1b2333;
+    border:1px solid #343e52;
+    border-left:4px solid #d4a62a;
+    border-radius:8px;
+    padding:20px;
+    margin:15px 0;
+}
+
+.division-card h3 {
+    color:#e5b638;
+    margin-top:0;
+}
+
+.division-card p {
+    color:#ddd;
+}
+
+.status {
+    color:#70d69b;
+    font-weight:bold;
+}
+
+#message {
+    text-align:center;
+    color:#ccc;
+    padding:20px;
+}
+
+footer {
+    text-align:center;
+    padding:25px;
+    background:#080c16;
+    color:#999;
+    margin-top:40px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>GLOBAL DARTS LEAGUE</h1>
+    <p>SEASON 7 🎯</p>
+</header>
+
+<nav>
+    <a href="#home">HOME</a>
+    <a href="#divisions">DIVISIONS</a>
+</nav>
+
+<section class="hero" id="home">
+    <h2>WELCOME TO SEASON 7</h2>
+    <p>
+        Compete. Improve. Climb the rankings.<br>
+        Your journey to becoming a GDL champion starts here!
+    </p>
+</section>
+
+<section class="container" id="divisions">
+
+    <h2 class="section-title">SEASON 7 DIVISIONS</h2>
+
+    <p style="text-align:center;color:#ccc">
+        Choose your platform to explore the available divisions.
+    </p>
+
+    <div class="filters">
+        <button class="active" onclick="filterDivisions('all',this)">ALL DIVISIONS</button>
+        <button onclick="filterDivisions('DartCounter',this)">DARTCOUNTER</button>
+        <button onclick="filterDivisions('Scolia',this)">SCOLIA</button>
+    </div>
+
+    <div id="message">Loading divisions...</div>
+    <div id="divisionList"></div>
+
+</section>
+
+<footer>
+    GLOBAL DARTS LEAGUE 🎯<br>
+    SEASON 7
+</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -11,5 +193,94 @@ const supabase = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-console.log("Global Darts League database connected!");
+let divisions = [];
+let currentFilter = "all";
+
+async function loadDivisions() {
+
+    const message = document.getElementById("message");
+
+    message.textContent = "Loading divisions...";
+
+    const { data, error } = await supabase
+        .from("divisions")
+        .select("id,name,platform,division_type,season")
+        .order("name");
+
+    if (error) {
+        message.textContent = "Unable to load divisions. Check your Supabase database permissions.";
+        console.error(error);
+        return;
+    }
+
+    divisions = data || [];
+
+    displayDivisions();
+}
+
+function filterDivisions(platform, button) {
+
+    currentFilter = platform;
+
+    document.querySelectorAll(".filters button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    displayDivisions();
+}
+
+function displayDivisions() {
+
+    const list = document.getElementById("divisionList");
+    const message = document.getElementById("message");
+
+    list.innerHTML = "";
+
+    let filtered = divisions;
+
+    if (currentFilter !== "all") {
+        filtered = divisions.filter(d =>
+            (d.platform || "").toLowerCase() === currentFilter.toLowerCase()
+        );
+    }
+
+    if (filtered.length === 0) {
+        message.textContent = "No divisions found.";
+        return;
+    }
+
+    message.textContent = filtered.length + " divisions available";
+
+    filtered.forEach(division => {
+
+        const card = document.createElement("div");
+        card.className = "division-card";
+
+        const title = document.createElement("h3");
+        title.textContent = division.name || "Unnamed Division";
+
+        const platform = document.createElement("p");
+        platform.textContent = "Platform: " + (division.platform || "Not specified");
+
+        const type = document.createElement("p");
+        type.textContent = "Division type: " + (division.division_type || "Not specified");
+
+        const season = document.createElement("p");
+        season.textContent = "Season: " + (division.season || "Not specified");
+
+        const status = document.createElement("p");
+        status.className = "status";
+        status.textContent = "● Division available";
+
+        card.append(title, platform, type, season, status);
+        list.appendChild(card);
+    });
+}
+
+loadDivisions();
 </script>
+
+</body>
+</html>
