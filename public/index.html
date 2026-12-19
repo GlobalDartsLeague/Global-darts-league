@@ -282,7 +282,7 @@ async function loadDivisions() {
         const { data, error } = await client
             .from("divisions")
             .select("id,name,platform,division_type,season")
-            .eq("season", "7")
+            .eq("season", "8")
             .order("platform")
             .order("name");
 
