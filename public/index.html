@@ -445,7 +445,9 @@ console.log("PROFILE ERROR:", error);
 if (profile && profile.display_name) {
     status.textContent = "Logged in as: " + profile.display_name;
 } else {
-    status.textContent = "Profile not found";
+    status.textContent = error
+        ? "PROFILE ERROR: " + error.message
+        : "NO PROFILE MATCH: " + session.user.id;
 }
 
         registerArea.style.display = "none";
