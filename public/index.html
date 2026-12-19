@@ -439,13 +439,14 @@ async function updateAccountStatus() {
             .select("display_name")
             .eq("id", session.user.id)
             .maybeSingle();
+console.log("PROFILE DATA:", profile);
+console.log("PROFILE ERROR:", error);
 
-        if (profile && profile.display_name) {
-            status.textContent = "Logged in as: " + profile.display_name;
-        } else {
-            status.textContent = "Logged in: " + session.user.email;
-            console.error("Profile loading error:", error);
-        }
+if (profile && profile.display_name) {
+    status.textContent = "Logged in as: " + profile.display_name;
+} else {
+    status.textContent = "Profile not found";
+}
 
         registerArea.style.display = "none";
         loginArea.style.display = "none";
