@@ -475,6 +475,75 @@ client.auth.onAuthStateChange(() => {
 
 updateAccountStatus();
 loadDivisions();
+    async function loadAdminRequests() {
+    const area = document.getElementById("adminRequests");
+
+    area.textContent = "Loading requests...";
+
+    const { data, error } = await client
+        .from("division_join_requests")
+        .select(`
+            id,
+            division_id,
+            user_id,
+            requested_at,
+            divisions(name, platform),
+            profiles(display_name)
+        `)
+        .eq("status", "pending")
+        .order("requested_at", { ascending: true });
+
+    if (error) {
+        area.textContent = "Error loading requests: " + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        area.textContent = "No pending join requests.";
+        return;
+    }
+
+    area.innerHTML = data.map(request => `
+        <div style="background:#26344d; padding:15px; margin:12px 0; border-radius:8px;">
+            <strong>${escapeAdminText(request.profiles?.display_name || "Player")}</strong>
+            <p>${escapeAdminText(request.divisions?.name || "Division")} - ${escapeAdminText(request.divisions?.platform || "")}</p>
+            <button data-request="${request.id}" data-decision="approved">APPROVE</button>
+            <button data-request="${request.id}" data-decision="rejected">REJECT</button>
+        </div>
+    `).join("");
+
+    area.querySelectorAll("button[data-request]").forEach(button => {
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+
+            const { error } = await client.rpc(
+                "review_division_join_request",
+                {
+                    p_request_id: button.dataset.request,
+                    p_decision: button.dataset.decision
+                }
+            );
+
+            if (error) {
+                alert("Error: " + error.message);
+                button.disabled = false;
+            } else {
+                alert("Request " + button.dataset.decision + " successfully!");
+                loadAdminRequests();
+            }
+        });
+    });
+}
+
+function escapeAdminText(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
 </script>
     <section id="adminArea" style="display:none; padding:25px; background:#172033; color:white;">
     <h2>MAIN ADMIN DASHBOARD 🎯</h2>
