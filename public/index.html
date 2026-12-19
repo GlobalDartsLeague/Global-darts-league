@@ -196,90 +196,46 @@ const supabase = window.supabase.createClient(
 let divisions = [];
 let currentFilter = "all";
 
+
 async function loadDivisions() {
-
     const message = document.getElementById("message");
-
-    message.textContent = "Loading divisions...";
-
-    const { data, error } = await supabase
-        .from("divisions")
-        .select("id,name,platform,division_type,season")
-        .order("name");
-
-    if (error) {
-        message.textContent = "Unable to load divisions. Check your Supabase database permissions.";
-        console.error(error);
-        return;
-    }
-
-    divisions = data || [];
-
-    displayDivisions();
-}
-
-function filterDivisions(platform, button) {
-
-    currentFilter = platform;
-
-    document.querySelectorAll(".filters button").forEach(btn => {
-        btn.classList.remove("active");
-    });
-
-    button.classList.add("active");
-
-    displayDivisions();
-}
-
-function displayDivisions() {
-
     const list = document.getElementById("divisionList");
-    const message = document.getElementById("message");
 
+    message.textContent = "Connecting to GDL database...";
     list.innerHTML = "";
 
-    let filtered = divisions;
+    try {
+        console.log("Testing Supabase connection...");
 
-    if (currentFilter !== "all") {
-        filtered = divisions.filter(d =>
-            (d.platform || "").toLowerCase() === currentFilter.toLowerCase()
-        );
-    }
+        const { data, error } = await supabase
+            .from("divisions")
+            .select("*");
 
-    if (filtered.length === 0) {
-        message.textContent = "No divisions found.";
-        return;
-    }
+        console.log("Supabase response:", data);
+        console.log("Supabase error:", error);
 
-    message.textContent = filtered.length + " divisions available";
+        if (error) {
+            message.textContent = "DATABASE ERROR: " + error.message;
+            console.error(error);
+            return;
+        }
 
-    filtered.forEach(division => {
+        divisions = data || [];
 
-        const card = document.createElement("div");
-        card.className = "division-card";
+        if (divisions.length === 0) {
+            message.textContent = "Connected, but no divisions returned.";
+            return;
+        }
 
-        const title = document.createElement("h3");
-        title.textContent = division.name || "Unnamed Division";
+        message.textContent =
+            "CONNECTED SUCCESSFULLY! " +
+            divisions.length + " divisions found.";
 
-        const platform = document.createElement("p");
-        platform.textContent = "Platform: " + (division.platform || "Not specified");
+        displayDivisions();
 
-        const type = document.createElement("p");
-        type.textContent = "Division type: " + (division.division_type || "Not specified");
-
-        const season = document.createElement("p");
-        season.textContent = "Season: " + (division.season || "Not specified");
-
-        const status = document.createElement("p");
-        status.className = "status";
-        status.textContent = "● Division available";
-
-        card.append(title, platform, type, season, status);
-        list.appendChild(card);
-    });
-}
-
-loadDivisions();
+    } catch (err) {
+        message.textContent = "CONNECTION ERROR: " + err.message;
+        console.error(err);
 </script>
 </body>
 </html>
