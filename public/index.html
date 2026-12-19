@@ -434,15 +434,19 @@ async function updateAccountStatus() {
     const logoutButton = document.getElementById("logoutButton");
 
     if (session) {
-        const { data: profile } = await client
-    .from("profiles")
-    .select("display_name")
-    .eq("id", session.user.id)
-    .single();
+        const { data: profile, error } = await client
+            .from("profiles")
+            .select("display_name")
+            .eq("id", session.user.id)
+            .maybeSingle();
 
-status.textContent = profile
-    ? "Logged in as: " + profile.display_name
-    : "Logged in: " + session.user.email;
+        if (profile && profile.display_name) {
+            status.textContent = "Logged in as: " + profile.display_name;
+        } else {
+            status.textContent = "Logged in: " + session.user.email;
+            console.error("Profile loading error:", error);
+        }
+
         registerArea.style.display = "none";
         loginArea.style.display = "none";
         logoutButton.style.display = "block";
