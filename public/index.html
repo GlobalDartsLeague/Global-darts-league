@@ -451,6 +451,7 @@ async function updateAccountStatus() {
             if (profile.role === "super_admin") {
                 status.textContent += " | MAIN ADMIN";
                 adminArea.style.display = "block";
+                loadAdminRequests();
             } else {
                 adminArea.style.display = "none";
             }
