@@ -170,98 +170,54 @@ footer {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const SUPABASE_URL = "https://wppyskvrjdvtmkuefyzd.supabase.co";
-const SUPABASE_KEY = "sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk";
+const message = document.getElementById("message");
+const list = document.getElementById("divisionList");
 
-const supabase = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+message.textContent = "STEP 1: JavaScript is running.";
 
-let divisions = [];
-let currentFilter = "all";
-
-async function loadDivisions() {
-    const message = document.getElementById("message");
-    const list = document.getElementById("divisionList");
-
-    message.textContent = "Connecting to GDL database...";
-    list.innerHTML = "";
+if (!window.supabase) {
+    message.textContent = "ERROR: Supabase library did not load.";
+} else {
+    message.textContent = "STEP 2: Supabase library loaded.";
 
     try {
-        const { data, error } = await supabase
-            .from("divisions")
-            .select("id,name,platform,division_type,season")
-            .eq("season", "7")
-            .order("name");
-
-        if (error) throw error;
-
-        divisions = data || [];
-
-        if (divisions.length === 0) {
-            message.textContent = "No Season 7 divisions found.";
-            return;
-        }
-
-        message.textContent = divisions.length +
-            " Season 7 divisions loaded successfully.";
-
-        displayDivisions();
-
-    } catch (err) {
-        console.error("GDL error:", err);
-        message.textContent = "DATABASE ERROR: " + err.message;
-    }
-}
-
-function displayDivisions() {
-    const list = document.getElementById("divisionList");
-    list.innerHTML = "";
-
-    const filtered = currentFilter === "all"
-        ? divisions
-        : divisions.filter(d =>
-            d.platform.toLowerCase() === currentFilter.toLowerCase()
+        const client = window.supabase.createClient(
+            "https://wppyskvrjdvtmkuefyzd.supabase.co",
+            "sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk"
         );
 
-    if (filtered.length === 0) {
-        list.innerHTML = "<p>No divisions found.</p>";
-        return;
+        message.textContent = "STEP 3: Connecting to database...";
+
+        client.from("divisions")
+            .select("*")
+            .then(({data, error}) => {
+                if (error) {
+                    message.textContent = "DATABASE ERROR: " + error.message;
+                    return;
+                }
+
+                message.textContent =
+                    "SUCCESS! " + data.length + " divisions found.";
+
+                data.forEach(d => {
+                    const card = document.createElement("div");
+                    card.className = "division-card";
+                    card.innerHTML =
+                        "<h3>" + d.name + "</h3>" +
+                        "<p>Platform: " + d.platform + "</p>" +
+                        "<p>Type: " + d.division_type + "</p>";
+
+                    list.appendChild(card);
+                });
+            })
+            .catch(error => {
+                message.textContent = "ERROR: " + error.message;
+            });
+
+    } catch(error) {
+        message.textContent = "JAVASCRIPT ERROR: " + error.message;
     }
-
-    filtered.forEach(d => {
-        const card = document.createElement("div");
-        card.className = "division-card";
-
-        const heading = document.createElement("h3");
-        heading.textContent = d.name;
-
-        const platform = document.createElement("p");
-        platform.textContent = "Platform: " + d.platform;
-
-        const type = document.createElement("p");
-        type.textContent = "Division type: " + d.division_type;
-
-        const status = document.createElement("p");
-        status.className = "status";
-        status.textContent = "Season " + d.season;
-
-        card.append(heading, platform, type, status);
-        list.appendChild(card);
-    });}
-
-function filterDivisions(filter, button) {
-    currentFilter = filter;
-
-    document.querySelectorAll(".filters button")
-        .forEach(b => b.classList.remove("active"));
-
-    button.classList.add("active");
-
-    displayDivisions();}
-
-loadDivisions();
+}
 </script>
 
 </body>
