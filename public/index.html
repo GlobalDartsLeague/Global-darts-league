@@ -434,7 +434,15 @@ async function updateAccountStatus() {
     const logoutButton = document.getElementById("logoutButton");
 
     if (session) {
-        status.textContent = "Logged in: " + session.user.email;
+        const { data: profile } = await client
+    .from("profiles")
+    .select("display_name")
+    .eq("id", session.user.id)
+    .single();
+
+status.textContent = profile
+    ? "Logged in as: " + profile.display_name
+    : "Logged in: " + session.user.email;
         registerArea.style.display = "none";
         loginArea.style.display = "none";
         logoutButton.style.display = "block";
