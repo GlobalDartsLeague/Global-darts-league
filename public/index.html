@@ -354,7 +354,103 @@ function filterDivisions(filter, button) {
 
     displayDivisions();
 }
+async function registerPlayer() {
+    const name = document.getElementById("registerName").value.trim();
+    const email = document.getElementById("registerEmail").value.trim();
+    const password = document.getElementById("registerPassword").value;
+    const message = document.getElementById("authMessage");
 
+    if (!name || !email || password.length < 6) {
+        message.textContent = "Enter your name, email and a password of at least 6 characters.";
+        return;
+    }
+
+    message.textContent = "Registering...";
+
+    const { data, error } = await client.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+            data: {
+                display_name: name
+            }
+        }
+    });
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    if (data.session) {
+        message.textContent = "Registration successful!";
+    } else {
+        message.textContent = "Registration received! Please check your email to confirm your account.";
+    }
+
+    updateAccountStatus();
+}
+
+async function loginPlayer() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const message = document.getElementById("authMessage");
+
+    message.textContent = "Logging in...";
+
+    const { error } = await client.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    message.textContent = "Login successful!";
+    updateAccountStatus();
+}
+
+async function logoutPlayer() {
+    const { error } = await client.auth.signOut();
+
+    if (error) {
+        document.getElementById("authMessage").textContent = error.message;
+        return;
+    }
+
+    document.getElementById("authMessage").textContent = "You have logged out.";
+    updateAccountStatus();
+}
+
+async function updateAccountStatus() {
+    const { data } = await client.auth.getSession();
+    const session = data.session;
+
+    const status = document.getElementById("accountStatus");
+    const registerArea = document.getElementById("registerArea");
+    const loginArea = document.getElementById("loginArea");
+    const logoutButton = document.getElementById("logoutButton");
+
+    if (session) {
+        status.textContent = "Logged in: " + session.user.email;
+        registerArea.style.display = "none";
+        loginArea.style.display = "none";
+        logoutButton.style.display = "block";
+    } else {
+        status.textContent = "You are not logged in.";
+        registerArea.style.display = "block";
+        loginArea.style.display = "block";
+        logoutButton.style.display = "none";
+    }
+}
+
+client.auth.onAuthStateChange(() => {
+    updateAccountStatus();
+});
+
+updateAccountStatus();
 loadDivisions();
 </script>
 </body>
