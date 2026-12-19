@@ -236,6 +236,7 @@ async function loadDivisions() {
     } catch (err) {
         message.textContent = "CONNECTION ERROR: " + err.message;
         console.error(err);
+        loadDivisions();
 </script>
 </body>
 </html>
