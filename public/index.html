@@ -29,10 +29,7 @@ header h1 {
     margin:0;
 }
 
-header p {
-    color:#ccc;
-    margin:10px 0 0;
-}
+header p { color:#ccc; }
 
 nav {
     background:#171e2e;
@@ -53,10 +50,7 @@ nav a {
     background:linear-gradient(135deg,#171e2e,#252c3d);
 }
 
-.hero h2 {
-    font-size:28px;
-    color:#e5b638;
-}
+.hero h2 { color:#e5b638; }
 
 .hero p {
     color:#ddd;
@@ -69,7 +63,7 @@ nav a {
     padding:25px 15px;
 }
 
-h2.section-title {
+.section-title {
     color:#e5b638;
     text-align:center;
 }
@@ -112,14 +106,7 @@ h2.section-title {
     margin-top:0;
 }
 
-.division-card p {
-    color:#ddd;
-}
-
-.status {
-    color:#70d69b;
-    font-weight:bold;
-}
+.division-card p { color:#ddd; }
 
 #message {
     text-align:center;
@@ -167,7 +154,7 @@ footer {
 
     <div class="filters">
         <button class="active" onclick="filterDivisions('all',this)">ALL DIVISIONS</button>
-        <button onclick="filterDivisions('DartCounter',this)">DARTCOUNTER</button>
+        <button onclick="filterDivisions('Dartscounter',this)">DARTSCOUNTER</button>
         <button onclick="filterDivisions('Scolia',this)">SCOLIA</button>
     </div>
 
@@ -179,6 +166,9 @@ footer {
 <footer>
     GLOBAL DARTS LEAGUE 🎯<br>
     SEASON 7
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 const SUPABASE_URL = "https://wppyskvrjdvtmkuefyzd.supabase.co";
@@ -202,31 +192,80 @@ async function loadDivisions() {
     try {
         const { data, error } = await supabase
             .from("divisions")
-            .select("*");
+            .select("id,name,platform,division_type,season")
+            .eq("season", "7")
+            .order("name");
 
-        if (error) {
-            message.textContent = "DATABASE ERROR: " + error.message;
-            console.error(error);
-            return;
-        }
+        if (error) throw error;
 
         divisions = data || [];
 
         if (divisions.length === 0) {
-            message.textContent = "Connected, but no divisions returned.";
+            message.textContent = "No Season 7 divisions found.";
             return;
         }
 
-        message.textContent = "CONNECTED SUCCESSFULLY! " +
-            divisions.length + " divisions found.";
+        message.textContent = divisions.length +
+            " Season 7 divisions loaded successfully.";
 
         displayDivisions();
 
     } catch (err) {
-        message.textContent = "CONNECTION ERROR: " + err.message;
-        console.error(err);
+        console.error("GDL error:", err);
+        message.textContent = "DATABASE ERROR: " + err.message;
     }
+}
+
+function displayDivisions() {
+    const list = document.getElementById("divisionList");
+    list.innerHTML = "";
+
+    const filtered = currentFilter === "all"
+        ? divisions
+        : divisions.filter(d =>
+            d.platform.toLowerCase() === currentFilter.toLowerCase()
+        );
+
+    if (filtered.length === 0) {
+        list.innerHTML = "<p>No divisions found.</p>";
+        return;
+    }
+
+    filtered.forEach(d => {
+        const card = document.createElement("div");
+        card.className = "division-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = d.name;
+
+        const platform = document.createElement("p");
+        platform.textContent = "Platform: " + d.platform;
+
+        const type = document.createElement("p");
+        type.textContent = "Division type: " + d.division_type;
+
+        const status = document.createElement("p");
+        status.className = "status";
+        status.textContent = "Season " + d.season;
+
+        card.append(heading, platform, type, status);
+        list.appendChild(card);
+    });
+}
+
+function filterDivisions(filter, button) {
+    currentFilter = filter;
+
+    document.querySelectorAll(".filters button")
+        .forEach(b => b.classList.remove("active"));
+
+    button.classList.add("active");
+
+    displayDivisions();
 }
 
 loadDivisions();
 </script>
+
+</body>
+</html>
