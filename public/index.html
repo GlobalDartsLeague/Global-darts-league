@@ -7,9 +7,7 @@
 <title>Global Darts League | Season 8</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -31,9 +29,7 @@ header h1 {
     margin: 0;
 }
 
-header p {
-    color: #ccc;
-}
+header p { color: #ccc; }
 
 nav {
     background: #171e2e;
@@ -46,6 +42,8 @@ nav a {
     text-decoration: none;
     margin: 0 12px;
     font-weight: bold;
+    display: inline-block;
+    padding: 5px;
 }
 
 .hero {
@@ -54,25 +52,17 @@ nav a {
     background: linear-gradient(135deg, #171e2e, #252c3d);
 }
 
-.hero h2 {
-    color: #e5b638;
-}
+.hero h2, .section-title { color: #e5b638; }
 
-.hero p {
-    color: #ddd;
-    line-height: 1.6;
-}
+.hero p { color: #ddd; line-height: 1.6; }
 
 .container {
-    max-width: 1000px;
+    max-width: 1100px;
     margin: auto;
     padding: 25px 15px;
 }
 
-.section-title {
-    color: #e5b638;
-    text-align: center;
-}
+.section-title { text-align: center; }
 
 .auth-box {
     background: #1b2333;
@@ -88,38 +78,41 @@ nav a {
     text-align: center;
 }
 
-.auth-box input {
+input, select {
     width: 100%;
-    padding: 13px;
-    margin: 8px 0;
+    padding: 12px;
+    margin: 6px 0;
     border-radius: 5px;
     border: 1px solid #555;
     background: #101522;
     color: white;
 }
 
-.auth-box button {
-    width: 100%;
-    padding: 13px;
-    margin-top: 10px;
+button {
     background: #d4a62a;
     color: #101522;
-    border: 0;
+    border: none;
+    padding: 11px 16px;
     border-radius: 5px;
     font-weight: bold;
     cursor: pointer;
+    margin: 5px 3px;
 }
 
-#accountStatus {
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.auth-box button { width: 100%; margin: 8px 0; }
+
+#accountStatus, #authMessage {
     text-align: center;
     color: #ddd;
+    margin: 12px 0;
 }
 
-#authMessage {
-    text-align: center;
-    color: #e5b638;
-    margin-top: 15px;
-}
+#authMessage { color: #e5b638; }
 
 .filters {
     display: flex;
@@ -134,9 +127,6 @@ nav a {
     border: 1px solid #d4a62a;
     color: white;
     padding: 12px 20px;
-    border-radius: 6px;
-    font-weight: bold;
-    cursor: pointer;
 }
 
 .filters button.active,
@@ -145,46 +135,30 @@ nav a {
     color: #101522;
 }
 
-.division-card {
+.division-card, .match-card, .admin-card {
     background: #1b2333;
     border: 1px solid #343e52;
     border-left: 4px solid #d4a62a;
     border-radius: 8px;
-    padding: 20px;
-    margin: 15px 0;
+    padding: 18px;
+    margin: 14px 0;
 }
 
-.division-card h3 {
+.division-card h3, .match-card h3, .admin-card h3 {
     color: #e5b638;
     margin-top: 0;
 }
 
-.division-card p {
-    color: #ddd;
-}
-
-.division-card button {
-    background: #d4a62a;
-    color: #101522;
-    border: none;
-    padding: 12px 18px;
-    border-radius: 5px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.division-card button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
+.division-card p, .match-card p, .admin-card p { color: #ddd; }
 
 #message {
     text-align: center;
     color: #ccc;
-    padding: 20px;
+    padding: 15px;
 }
 
 #playerDashboard {
+    display: none;
     background: #171e2e;
     border-top: 2px solid #d4a62a;
     border-bottom: 2px solid #d4a62a;
@@ -201,9 +175,76 @@ nav a {
     color: #ddd;
 }
 
-#myDivisions {
-    max-width: 1000px;
+#myDivisions { max-width: 1000px; margin: auto; }
+
+.admin-section {
+    display: none;
+    padding: 25px 15px;
+    background: #172033;
+    border-top: 2px solid #d4a62a;
+    margin-top: 25px;
+}
+
+.admin-section h2, .admin-section h3 { color: #e5b638; }
+
+.admin-inner {
+    max-width: 1100px;
     margin: auto;
+}
+
+.admin-card {
+    background: #202c42;
+}
+
+.small-note {
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.match-actions {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #48536a;
+}
+
+.match-actions input, .match-actions select {
+    max-width: 180px;
+    display: inline-block;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 480px;
+    background: #1b2333;
+    margin: 12px 0 25px;
+}
+
+th, td {
+    padding: 11px 8px;
+    border-bottom: 1px solid #39445a;
+    text-align: center;
+}
+
+th {
+    background: #29364d;
+    color: #e5b638;
+}
+
+td:first-child, th:first-child { text-align: left; }
+
+.status-label {
+    color: #e5b638;
+    font-weight: bold;
+}
+
+.section-divider {
+    border: 0;
+    border-top: 1px solid #39445a;
+    margin: 25px 0;
 }
 
 footer {
@@ -212,6 +253,12 @@ footer {
     background: #080c16;
     color: #999;
     margin-top: 40px;
+}
+
+@media(max-width:600px) {
+    header h1 { font-size: 24px; }
+    nav a { margin: 3px 5px; font-size: 13px; }
+    .match-actions input, .match-actions select { max-width: 100%; }
 }
 </style>
 </head>
@@ -227,6 +274,8 @@ footer {
     <a href="#home">HOME</a>
     <a href="#divisions">DIVISIONS</a>
     <a href="#playerDashboard">MY DASHBOARD</a>
+    <a href="#leagueArea">LEAGUE TABLES</a>
+    <a href="#adminArea">ADMIN</a>
 </nav>
 
 <section class="hero" id="home">
@@ -238,7 +287,6 @@ footer {
 </section>
 
 <section class="container" id="account">
-
     <div class="auth-box">
         <h2>PLAYER ACCOUNT 🎯</h2>
 
@@ -246,94 +294,86 @@ footer {
 
         <div id="registerArea">
             <h3>Register</h3>
-
-            <input id="registerName"
-                   type="text"
-                   placeholder="Your player name">
-
-            <input id="registerEmail"
-                   type="email"
-                   placeholder="Email address">
-
-            <input id="registerPassword"
-                   type="password"
+            <input id="registerName" type="text" placeholder="Your player name">
+            <input id="registerEmail" type="email" placeholder="Email address">
+            <input id="registerPassword" type="password"
                    placeholder="Password (minimum 6 characters)">
-
             <button onclick="registerPlayer()">REGISTER</button>
         </div>
 
         <div id="loginArea">
             <h3>Player Login</h3>
-
-            <input id="loginEmail"
-                   type="email"
-                   placeholder="Email address">
-
-            <input id="loginPassword"
-                   type="password"
-                   placeholder="Password">
-
+            <input id="loginEmail" type="email" placeholder="Email address">
+            <input id="loginPassword" type="password" placeholder="Password">
             <button onclick="loginPlayer()">LOG IN</button>
         </div>
 
-        <button id="logoutButton"
-                onclick="logoutPlayer()"
-                style="display:none">
+        <button id="logoutButton" onclick="logoutPlayer()" style="display:none">
             LOG OUT
         </button>
 
         <div id="authMessage"></div>
     </div>
-
 </section>
 
-<section id="playerDashboard" style="display:none;">
+<section id="playerDashboard">
     <h2>MY PLAYER DASHBOARD 🎯</h2>
-    <p>Here are the divisions you have joined:</p>
-
-    <div id="myDivisions">
-        Loading your divisions...
-    </div>
+    <p>Your approved divisions, fixtures and results.</p>
+    <div id="myDivisions">Loading your divisions...</div>
 </section>
 
 <section class="container" id="divisions">
-
     <h2 class="section-title">SEASON 8 DIVISIONS</h2>
-
     <p style="text-align:center;color:#ccc">
         Choose your platform to explore the available divisions.
     </p>
 
     <div class="filters">
-        <button class="active"
-                onclick="filterDivisions('all',this)">
-            ALL DIVISIONS
-        </button>
-
-        <button onclick="filterDivisions('Dartscounter',this)">
-            DARTSCOUNTER
-        </button>
-
-        <button onclick="filterDivisions('Scolia',this)">
-            SCOLIA
-        </button>
+        <button class="active" onclick="filterDivisions('all',this)">ALL DIVISIONS</button>
+        <button onclick="filterDivisions('Dartscounter',this)">DARTSCOUNTER</button>
+        <button onclick="filterDivisions('Scolia',this)">SCOLIA</button>
     </div>
 
     <div id="message">Loading divisions...</div>
     <div id="divisionList"></div>
-
 </section>
 
-<section id="adminArea"
-         style="display:none;padding:25px;background:#172033;color:white;">
+<section class="container" id="leagueArea">
+    <h2 class="section-title">SEASON 8 FIXTURES & LEAGUE TABLES</h2>
+    <p style="text-align:center;color:#ccc">
+        Select a division to view its fixtures, completed results and league table.
+    </p>
+    <div id="publicLeagueArea">Loading league divisions...</div>
+</section>
 
-    <h2>MAIN ADMIN DASHBOARD 🎯</h2>
-    <h3>Division Join Requests</h3>
+<section class="admin-section" id="adminArea">
+    <div class="admin-inner">
+        <h2>GDL ADMIN DASHBOARD 🎯</h2>
+        <p id="adminWelcome"></p>
 
-    <div id="adminRequests">
-        Loading requests...
+        <h3>Division Join Requests</h3>
+        <div id="adminRequests">Loading requests...</div>
+
+        <hr class="section-divider">
+
+        <div id="divisionAdminManagement">
+            <h3>Division Administrator Management</h3>
+            <p class="small-note">
+                Main administrators can assign or remove administrators for individual divisions.
+            </p>
+            <div id="adminAssignments">Loading administrator assignments...</div>
+        </div>
+
+        <hr class="section-divider">
+
+        <h3>Fixture Generation & Division Management</h3>
+        <p class="small-note">
+            Fixtures are generated separately for each division. The generator uses all approved
+            members, creates home and away matches, and includes a bye where needed.
+            It will not run automatically.
+        </p>
+        <div id="adminDivisions">Loading your managed divisions...</div>
     </div>
-
 </section>
 
 <footer>
@@ -347,17 +387,18 @@ footer {
 const SUPABASE_URL = "https://wppyskvrjdvtmkuefyzd.supabase.co";
 const SUPABASE_KEY = "sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk";
 
-const client = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let divisions = [];
 let currentFilter = "all";
-
+let currentUser = null;
+let currentProfile = null;
+let isSuperAdmin = false;
+let managedDivisionIds = [];
+let allProfiles = [];
 
 function escapeAdminText(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -366,12 +407,21 @@ function escapeAdminText(value) {
     })[character]);
 }
 
+function canManageDivision(divisionId) {
+    return isSuperAdmin || managedDivisionIds.includes(divisionId);
+}
 
+function showMessage(message) {
+    document.getElementById("authMessage").textContent = message;
+}
+
+
+// --------------------------------------------------
 // LOAD SEASON 8 DIVISIONS
+// --------------------------------------------------
 
 async function loadDivisions() {
     const message = document.getElementById("message");
-
     message.textContent = "Loading Season 8 divisions...";
 
     try {
@@ -386,16 +436,12 @@ async function loadDivisions() {
 
         divisions = data || [];
 
-        if (divisions.length === 0) {
-            message.textContent = "No divisions found.";
-            displayDivisions();
-            return;
-        }
-
-        message.textContent =
-            divisions.length + " Season 8 divisions loaded successfully.";
+        message.textContent = divisions.length
+            ? divisions.length + " Season 8 divisions loaded successfully."
+            : "No divisions found.";
 
         displayDivisions();
+        loadPublicLeagueArea();
 
     } catch (error) {
         console.error(error);
@@ -404,7 +450,9 @@ async function loadDivisions() {
 }
 
 
-// DISPLAY DIVISIONS
+// --------------------------------------------------
+// DISPLAY DIVISIONS AND JOIN REQUESTS
+// --------------------------------------------------
 
 async function displayDivisions() {
     const list = document.getElementById("divisionList");
@@ -419,28 +467,21 @@ async function displayDivisions() {
             d.platform.toLowerCase() === currentFilter.toLowerCase()
         );
 
-    if (filtered.length === 0) {
+    if (!filtered.length) {
         list.textContent = "No divisions found.";
         return;
     }
 
-    filtered.forEach(d => {
+    for (const d of filtered) {
         const card = document.createElement("div");
         card.className = "division-card";
 
-        const heading = document.createElement("h3");
-        heading.textContent = d.name;
-
-        const platform = document.createElement("p");
-        platform.textContent = "Platform: " + d.platform;
-
-        const type = document.createElement("p");
-        type.textContent = "Division type: " + d.division_type;
-
-        const season = document.createElement("p");
-        season.textContent = "Season " + d.season;
-
-        card.append(heading, platform, type, season);
+        card.innerHTML = `
+            <h3>${escapeAdminText(d.name)}</h3>
+            <p>Platform: ${escapeAdminText(d.platform)}</p>
+            <p>Division type: ${escapeAdminText(d.division_type)}</p>
+            <p>Season ${escapeAdminText(d.season)}</p>
+        `;
 
         if (session) {
             const requestButton = document.createElement("button");
@@ -471,7 +512,6 @@ async function displayDivisions() {
             };
 
             card.appendChild(requestButton);
-
         } else {
             const loginMessage = document.createElement("p");
             loginMessage.textContent = "Log in to request to join.";
@@ -479,11 +519,8 @@ async function displayDivisions() {
         }
 
         list.appendChild(card);
-    });
+    }
 }
-
-
-// FILTER DIVISIONS
 
 function filterDivisions(platform, button) {
     currentFilter = platform;
@@ -493,104 +530,93 @@ function filterDivisions(platform, button) {
     });
 
     button.classList.add("active");
-
     displayDivisions();
 }
 
 
-// REGISTER PLAYER
+// --------------------------------------------------
+// REGISTER / LOGIN / LOGOUT
+// --------------------------------------------------
 
 async function registerPlayer() {
     const name = document.getElementById("registerName").value.trim();
     const email = document.getElementById("registerEmail").value.trim();
     const password = document.getElementById("registerPassword").value;
-    const message = document.getElementById("authMessage");
 
     if (!name || !email || password.length < 6) {
-        message.textContent =
-            "Enter your name, email and a password of at least 6 characters.";
+        showMessage("Enter your name, email and a password of at least 6 characters.");
         return;
     }
 
-    message.textContent = "Registering...";
+    showMessage("Registering...");
 
     const { data, error } = await client.auth.signUp({
-        email: email,
-        password: password,
+        email,
+        password,
         options: {
-            data: {
-                display_name: name
-            }
+            data: { display_name: name }
         }
     });
 
     if (error) {
-        message.textContent = error.message;
+        showMessage(error.message);
         return;
     }
 
     if (data.session) {
-        message.textContent = "Registration successful!";
+        showMessage("Registration successful!");
     } else {
-        message.textContent =
-            "Registration received! Please check your email to confirm your account.";
+        showMessage("Registration received! Please check your email to confirm your account.");
     }
 
-    updateAccountStatus();
+    await refreshApplication();
 }
-
-
-// PLAYER LOGIN
 
 async function loginPlayer() {
     const email = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
-    const message = document.getElementById("authMessage");
 
-    message.textContent = "Logging in...";
+    showMessage("Logging in...");
 
     const { error } = await client.auth.signInWithPassword({
-        email: email,
-        password: password
+        email,
+        password
     });
 
     if (error) {
-        message.textContent = error.message;
+        showMessage(error.message);
         return;
     }
 
-    message.textContent = "Login successful!";
-
-    updateAccountStatus();
-    loadMyDivisions();
-    displayDivisions();
+    showMessage("Login successful!");
+    await refreshApplication();
 }
-
-
-// PLAYER LOGOUT
 
 async function logoutPlayer() {
     const { error } = await client.auth.signOut();
 
     if (error) {
-        document.getElementById("authMessage").textContent = error.message;
+        showMessage(error.message);
         return;
     }
 
-    document.getElementById("authMessage").textContent =
-        "You have logged out.";
-
-    updateAccountStatus();
-    loadMyDivisions();
-    displayDivisions();
+    showMessage("You have logged out.");
+    await refreshApplication();
 }
 
 
-// UPDATE ACCOUNT STATUS
+// --------------------------------------------------
+// ACCOUNT STATUS AND ADMIN PERMISSIONS
+// --------------------------------------------------
 
 async function updateAccountStatus() {
     const { data } = await client.auth.getSession();
     const session = data.session;
+
+    currentUser = session ? session.user : null;
+    currentProfile = null;
+    isSuperAdmin = false;
+    managedDivisionIds = [];
 
     const status = document.getElementById("accountStatus");
     const registerArea = document.getElementById("registerArea");
@@ -598,56 +624,72 @@ async function updateAccountStatus() {
     const logoutButton = document.getElementById("logoutButton");
     const adminArea = document.getElementById("adminArea");
 
-    if (session) {
-        const { data: profile, error } = await client
-            .from("profiles")
-            .select("display_name, role")
-            .eq("id", session.user.id)
-            .maybeSingle();
-
-        if (error) {
-            status.textContent = "Profile error: " + error.message;
-        } else if (profile) {
-            status.textContent =
-                "PLAYER ACCOUNT 🎯 Logged in as: " + profile.display_name;
-
-            if (profile.role === "super_admin") {
-                status.textContent += " | MAIN ADMIN";
-                adminArea.style.display = "block";
-                loadAdminRequests();
-            } else {
-                adminArea.style.display = "none";
-            }
-        } else {
-            status.textContent =
-                "PLAYER ACCOUNT 🎯 Logged in as: " + session.user.email;
-            adminArea.style.display = "none";
-        }
-
-        registerArea.style.display = "none";
-        loginArea.style.display = "none";
-        logoutButton.style.display = "block";
-
-    } else {
+    if (!session) {
         status.textContent = "You are not logged in.";
         registerArea.style.display = "block";
         loginArea.style.display = "block";
         logoutButton.style.display = "none";
         adminArea.style.display = "none";
+        return;
+    }
+
+    const { data: profile, error } = await client
+        .from("profiles")
+        .select("display_name,role")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+    if (error) {
+        status.textContent = "Profile error: " + error.message;
+    } else {
+        currentProfile = profile;
+        isSuperAdmin = profile?.role === "super_admin";
+
+        status.textContent = "PLAYER ACCOUNT 🎯 Logged in as: " +
+            (profile?.display_name || session.user.email);
+
+        if (isSuperAdmin) {
+            status.textContent += " | MAIN ADMIN";
+        }
+    }
+
+    // A division admin can only manage divisions assigned to them.
+    const { data: assignments, error: assignmentError } = await client
+        .from("division_admins")
+        .select("division_id")
+        .eq("user_id", session.user.id);
+
+    if (assignmentError) {
+        console.error("Division admin lookup:", assignmentError.message);
+    } else {
+        managedDivisionIds = (assignments || []).map(row => row.division_id);
+    }
+
+    const isAdmin = isSuperAdmin || managedDivisionIds.length > 0;
+
+    registerArea.style.display = "none";
+    loginArea.style.display = "none";
+    logoutButton.style.display = "block";
+    adminArea.style.display = isAdmin ? "block" : "none";
+
+    if (isAdmin) {
+        document.getElementById("adminWelcome").textContent =
+            isSuperAdmin
+                ? "You have main administrator access across the league."
+                : "You have division administrator access for your assigned divisions.";
     }
 }
 
 
+// --------------------------------------------------
 // PLAYER DASHBOARD
+// --------------------------------------------------
 
 async function loadMyDivisions() {
     const dashboard = document.getElementById("playerDashboard");
     const list = document.getElementById("myDivisions");
 
-    const { data: sessionData } = await client.auth.getSession();
-    const session = sessionData.session;
-
-    if (!session) {
+    if (!currentUser) {
         dashboard.style.display = "none";
         return;
     }
@@ -666,11 +708,10 @@ async function loadMyDivisions() {
                 season
             )
         `)
-        .eq("user_id", session.user.id);
+        .eq("user_id", currentUser.id);
 
     if (error) {
-        list.textContent =
-            "Could not load your divisions: " + error.message;
+        list.textContent = "Could not load your divisions: " + error.message;
         return;
     }
 
@@ -678,30 +719,37 @@ async function loadMyDivisions() {
         item.divisions && String(item.divisions.season) === "8"
     );
 
-    if (currentSeason.length === 0) {
-        list.textContent =
-            "You haven't joined any Season 8 divisions yet.";
+    if (!currentSeason.length) {
+        list.textContent = "You haven't joined any Season 8 divisions yet.";
         return;
     }
 
-    list.innerHTML = currentSeason.map(item => `
-        <div class="division-card">
-            <h3>${escapeAdminText(item.divisions.name)}</h3>
-            <p>Platform: ${escapeAdminText(item.divisions.platform)}</p>
-            <p>Type: ${escapeAdminText(item.divisions.division_type)}</p>
+    list.innerHTML = "";
+
+    for (const item of currentSeason) {
+        const division = item.divisions;
+        const card = document.createElement("div");
+        card.className = "division-card";
+
+        card.innerHTML = `
+            <h3>${escapeAdminText(division.name)}</h3>
+            <p>Platform: ${escapeAdminText(division.platform)}</p>
+            <p>Type: ${escapeAdminText(division.division_type)}</p>
             <p>Season: 8</p>
-            <p>Membership: APPROVED ✓</p>
-        </div>
-    `).join("");
+            <p class="status-label">Membership: APPROVED ✓</p>
+        `;
+
+        list.appendChild(card);
+    }
 }
 
 
-// MAIN ADMIN JOIN REQUESTS
-
+// --------------------------------------------------
+// JOIN REQUEST ADMINISTRATION
+// --------------------------------------------------
 
 async function loadAdminRequests() {
     const area = document.getElementById("adminRequests");
-
     area.textContent = "Loading requests...";
 
     const { data, error } = await client
@@ -711,7 +759,7 @@ async function loadAdminRequests() {
             division_id,
             user_id,
             requested_at,
-            divisions(name, platform),
+            divisions(name,platform),
             profiles(display_name)
         `)
         .eq("status", "pending")
@@ -722,17 +770,29 @@ async function loadAdminRequests() {
         return;
     }
 
-    if (!data || data.length === 0) {
+    if (!data || !data.length) {
         area.textContent = "No pending join requests.";
         return;
     }
 
-    area.innerHTML = data.map(request => `
-        <div style="background:#26344d;padding:15px;margin:12px 0;border-radius:8px;">
+    const visibleRequests = data.filter(request =>
+        canManageDivision(request.division_id)
+    );
+
+    if (!visibleRequests.length) {
+        area.textContent = "No pending requests for your managed divisions.";
+        return;
+    }
+
+    area.innerHTML = visibleRequests.map(request => `
+        <div class="admin-card">
             <strong>${escapeAdminText(request.profiles?.display_name || "Player")}</strong>
-            <p>${escapeAdminText(request.divisions?.name || "Division")} - ${escapeAdminText(request.divisions?.platform || "")}</p>
-            <button data-request="${request.id}" data-decision="approved">APPROVE</button>
-            <button data-request="${request.id}" data-decision="rejected">REJECT</button>
+            <p>${escapeAdminText(request.divisions?.name || "Division")}
+                - ${escapeAdminText(request.divisions?.platform || "")}</p>
+            <button data-request="${escapeAdminText(request.id)}"
+                    data-decision="approved">APPROVE</button>
+            <button data-request="${escapeAdminText(request.id)}"
+                    data-decision="rejected">REJECT</button>
         </div>
     `).join("");
 
@@ -754,31 +814,622 @@ async function loadAdminRequests() {
             } else {
                 alert("Request " + button.dataset.decision + " successfully!");
                 loadAdminRequests();
+                loadMyDivisions();
             }
         });
     });
 }
 
-    
+
+// --------------------------------------------------
+// MAIN ADMIN: ASSIGN / REMOVE DIVISION ADMINS
+// --------------------------------------------------
+
+async function loadAdminAssignments() {
+    const area = document.getElementById("adminAssignments");
+
+    if (!isSuperAdmin) {
+        area.textContent = "Only the main administrator can assign or remove division administrators.";
+        return;
+    }
+
+    area.textContent = "Loading administrator assignments...";
+
+    const [profilesResult, adminsResult] = await Promise.all([
+        client.from("profiles").select("id,display_name").order("display_name"),
+        client.from("division_admins").select("division_id,user_id")
+    ]);
+
+    if (profilesResult.error) {
+        area.textContent = "Could not load players: " + profilesResult.error.message;
+        return;
+    }
+
+    if (adminsResult.error) {
+        area.textContent = "Could not load administrators: " + adminsResult.error.message;
+        return;
+    }
+
+    allProfiles = profilesResult.data || [];
+    const assignments = adminsResult.data || [];
+
+    area.innerHTML = "";
+
+    divisions.forEach(division => {
+        const assigned = assignments.filter(a => a.division_id === division.id);
+
+        const options = allProfiles.map(profile => `
+            <option value="${escapeAdminText(profile.id)}">
+                ${escapeAdminText(profile.display_name || "Unnamed player")}
+            </option>
+        `).join("");
+
+        const assignedHtml = assigned.length
+            ? assigned.map(a => {
+                const profile = allProfiles.find(p => p.id === a.user_id);
+                return `
+                    <div style="margin:8px 0">
+                        ${escapeAdminText(profile?.display_name || a.user_id)}
+                        <button data-remove-admin="${escapeAdminText(a.user_id)}"
+                                data-division="${escapeAdminText(division.id)}">
+                            REMOVE
+                        </button>
+                    </div>
+                `;
+            }).join("")
+            : "<p>No division administrators assigned.</p>";
+
+        const card = document.createElement("div");
+        card.className = "admin-card";
+        card.innerHTML = `
+            <h3>${escapeAdminText(division.name)} - ${escapeAdminText(division.platform)}</h3>
+            <strong>Current administrators:</strong>
+            ${assignedHtml}
+            <hr class="section-divider">
+            <label>Assign a division administrator</label>
+            <select id="admin-select-${division.id}">
+                <option value="">Choose a player...</option>
+                ${options}
+            </select>
+            <button data-add-admin="${escapeAdminText(division.id)}">
+                ASSIGN ADMIN
+            </button>
+        `;
+
+        area.appendChild(card);
+    });
+
+    area.querySelectorAll("button[data-add-admin]").forEach(button => {
+        button.addEventListener("click", async () => {
+            const divisionId = button.dataset.addAdmin;
+            const select = document.getElementById("admin-select-" + divisionId);
+            const userId = select.value;
+
+            if (!userId) {
+                alert("Please select a player first.");
+                return;
+            }
+
+            button.disabled = true;
+
+            const { error } = await client
+                .from("division_admins")
+                .insert({
+                    division_id: divisionId,
+                    user_id: userId
+                });
+
+            if (error) {
+                alert("Could not assign administrator: " + error.message);
+                button.disabled = false;
+                return;
+            }
+
+            alert("Division administrator assigned.");
+            loadAdminAssignments();
+        });
+    });
+
+    area.querySelectorAll("button[data-remove-admin]").forEach(button => {
+        button.addEventListener("click", async () => {
+            const divisionId = button.dataset.division;
+            const userId = button.dataset.removeAdmin;
+
+            if (!confirm("Remove this division administrator?")) return;
+
+            button.disabled = true;
+
+            const { error } = await client
+                .from("division_admins")
+                .delete()
+                .eq("division_id", divisionId)
+                .eq("user_id", userId);
+
+            if (error) {
+                alert("Could not remove administrator: " + error.message);
+                button.disabled = false;
+                return;
+            }
+
+            alert("Division administrator removed.");
+            loadAdminAssignments();
+        });
+    });
+}
 
 
-// REFRESH WHEN LOGIN STATE CHANGES
+// --------------------------------------------------
+// FIXTURE GENERATION / ADMIN DIVISION LIST
+// --------------------------------------------------
+
+async function loadAdminDivisions() {
+    const area = document.getElementById("adminDivisions");
+
+    const managed = isSuperAdmin
+        ? divisions
+        : divisions.filter(d => managedDivisionIds.includes(d.id));
+
+    if (!managed.length) {
+        area.textContent = "You do not currently manage any Season 8 divisions.";
+        return;
+    }
+
+    area.innerHTML = "";
+
+    for (const division of managed) {
+        const [membersResult, matchesResult] = await Promise.all([
+            client.from("division_members")
+                .select("user_id", { count: "exact", head: true })
+                .eq("division_id", division.id),
+            client.from("matches")
+                .select("id", { count: "exact", head: true })
+                .eq("division_id", division.id)
+        ]);
+
+        const memberCount = membersResult.count ?? 0;
+        const matchCount = matchesResult.count ?? 0;
+
+        const card = document.createElement("div");
+        card.className = "admin-card";
+
+        card.innerHTML = `
+            <h3>${escapeAdminText(division.name)} - ${escapeAdminText(division.platform)}</h3>
+            <p>Approved players: ${memberCount}</p>
+            <p>Fixtures currently created: ${matchCount}</p>
+            <button data-generate="${escapeAdminText(division.id)}"
+                    ${matchCount > 0 || memberCount < 2 ? "disabled" : ""}>
+                GENERATE DOUBLE ROUND-ROBIN FIXTURES
+            </button>
+            <button data-refresh-division="${escapeAdminText(division.id)}">
+                REFRESH FIXTURES & TABLE
+            </button>
+            <p class="small-note">
+                ${matchCount > 0
+                    ? "Fixtures already exist. The generator is locked to prevent duplicates."
+                    : memberCount < 2
+                        ? "At least two approved players are required before fixtures can be generated."
+                        : "Ready to generate fixtures. This action cannot be undone through this button."}
+            </p>
+        `;
+
+        area.appendChild(card);
+    }
+
+    area.querySelectorAll("button[data-generate]").forEach(button => {
+        button.addEventListener("click", async () => {
+            const divisionId = button.dataset.generate;
+
+            if (!confirm(
+                "Generate all home and away fixtures for this division now? " +
+                "This should only be done once. Existing fixtures will prevent generation."
+            )) return;
+
+            button.disabled = true;
+            button.textContent = "GENERATING...";
+
+            const { data, error } = await client.rpc(
+                "generate_division_fixtures",
+                { p_division_id: divisionId }
+            );
+
+            if (error) {
+                alert("Fixture generation failed: " + error.message);
+                button.textContent = "GENERATION FAILED";
+                await loadAdminDivisions();
+                return;
+            }
+
+            alert("Fixtures generated successfully. Total matches created: " + data);
+            await loadAdminDivisions();
+            await loadPublicLeagueArea();
+        });
+    });
+
+    area.querySelectorAll("button[data-refresh-division]").forEach(button => {
+        button.addEventListener("click", async () => {
+            await loadAdminDivisions();
+            await loadPublicLeagueArea();
+        });
+    });
+}
+
+
+// --------------------------------------------------
+// PUBLIC LEAGUE AREA
+// --------------------------------------------------
+
+async function loadPublicLeagueArea() {
+    const area = document.getElementById("publicLeagueArea");
+
+    if (!divisions.length) {
+        area.textContent = "No Season 8 divisions available.";
+        return;
+    }
+
+    area.innerHTML = "";
+
+    for (const division of divisions) {
+        const card = document.createElement("div");
+        card.className = "division-card";
+
+        card.innerHTML = `
+            <h3>${escapeAdminText(division.name)} - ${escapeAdminText(division.platform)}</h3>
+            <div id="league-${division.id}">Loading fixtures and table...</div>
+        `;
+
+        area.appendChild(card);
+
+        await loadDivisionLeague(division.id);
+    }
+}
+
+
+// --------------------------------------------------
+// LOAD FIXTURES, RESULTS AND TABLE
+// --------------------------------------------------
+
+async function loadDivisionLeague(divisionId) {
+    const area = document.getElementById("league-" + divisionId);
+    if (!area) return;
+
+    const { data: matches, error } = await client
+        .from("matches")
+        .select(`
+            id,
+            division_id,
+            home_player,
+            away_player,
+            scheduled_at,
+            home_score,
+            away_score,
+            status,
+            home:profiles!matches_home_player_fkey(display_name),
+            away:profiles!matches_away_player_fkey(display_name)
+        `)
+        .eq("division_id", divisionId)
+        .order("scheduled_at", { ascending: true });
+
+    if (error) {
+        area.textContent = "Could not load fixtures: " + error.message;
+        return;
+    }
+
+    const matchRows = matches || [];
+
+    const { data: standings, error: standingsError } = await client
+        .from("division_standings")
+        .select("division_id,player_id,played,won,drawn,lost,points")
+        .eq("division_id", divisionId)
+        .order("points", { ascending: false });
+
+    if (standingsError) {
+        area.textContent = "Could not load league table: " + standingsError.message;
+        return;
+    }
+
+    const playerIds = [...new Set([
+        ...matchRows.map(m => m.home_player),
+        ...matchRows.map(m => m.away_player),
+        ...(standings || []).map(s => s.player_id)
+    ])];
+
+    let profileNames = {};
+
+    if (playerIds.length) {
+        const { data: profiles, error: profilesError } = await client
+            .from("profiles")
+            .select("id,display_name")
+            .in("id", playerIds);
+
+        if (!profilesError) {
+            (profiles || []).forEach(p => {
+                profileNames[p.id] = p.display_name || "Player";
+            });
+        }
+    }
+
+    const playerName = id => profileNames[id] || "Player";
+
+    let fixturesHtml = "";
+
+    if (!matchRows.length) {
+        fixturesHtml = "<p>No fixtures have been generated for this division yet.</p>";
+    } else {
+        fixturesHtml = matchRows.map(match => {
+            const date = match.scheduled_at
+                ? new Date(match.scheduled_at).toLocaleString()
+                : "Date not set";
+
+            const score = match.status === "completed"
+                ? `${match.home_score} - ${match.away_score}`
+                : match.status === "postponed"
+                    ? "POSTPONED"
+                    : "VS";
+
+            const adminControls = currentUser && canManageDivision(divisionId)
+                ? `
+                    <div class="match-actions">
+                        <strong>ADMIN MATCH CONTROLS</strong>
+                        <p>Enter scores to complete the match.</p>
+                        <input type="number" min="0" step="1"
+                               id="home-score-${match.id}"
+                               placeholder="Home score"
+                               value="${match.home_score ?? ""}">
+                        <input type="number" min="0" step="1"
+                               id="away-score-${match.id}"
+                               placeholder="Away score"
+                               value="${match.away_score ?? ""}">
+                        <input type="datetime-local"
+                               id="match-date-${match.id}"
+                               value="${match.scheduled_at ? new Date(match.scheduled_at).toISOString().slice(0,16) : ""}">
+                        <br>
+                        <button onclick="saveMatchResult('${match.id}','${divisionId}')">
+                            SAVE RESULT
+                        </button>
+                        <button onclick="saveMatchDate('${match.id}','${divisionId}')">
+                            SAVE DATE
+                        </button>
+                        <button onclick="setMatchStatus('${match.id}','${divisionId}','postponed')">
+                            POSTPONE
+                        </button>
+                        <button onclick="setMatchStatus('${match.id}','${divisionId}','scheduled')">
+                            SET SCHEDULED
+                        </button>
+                    </div>
+                `
+                : "";
+
+            return `
+                <div class="match-card">
+                    <p><strong>${escapeAdminText(playerName(match.home_player))}</strong>
+                    &nbsp; ${escapeAdminText(score)} &nbsp;
+                    <strong>${escapeAdminText(playerName(match.away_player))}</strong></p>
+                    <p>Scheduled: ${escapeAdminText(date)}</p>
+                    <p>Status: <span class="status-label">${escapeAdminText(match.status.toUpperCase())}</span></p>
+                    ${adminControls}
+                </div>
+            `;
+        }).join("");
+    }
+
+    let tableHtml = "";
+
+    if (!standings || !standings.length) {
+        tableHtml = "<p>No completed matches yet. The league table will update when results are entered.</p>";
+    } else {
+        const sorted = [...standings].sort((a, b) =>
+            Number(b.points) - Number(a.points) ||
+            Number(b.won) - Number(a.won) ||
+            Number(b.played) - Number(a.played)
+        );
+
+        tableHtml = `
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>PLAYER</th>
+                            <th>P</th>
+                            <th>W</th>
+                            <th>D</th>
+                            <th>L</th>
+                            <th>PTS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sorted.map(row => `
+                            <tr>
+                                <td>${escapeAdminText(playerName(row.player_id))}</td>
+                                <td>${Number(row.played)}</td>
+                                <td>${Number(row.won)}</td>
+                                <td>${Number(row.drawn)}</td>
+                                <td>${Number(row.lost)}</td>
+                                <td><strong>${Number(row.points)}</strong></td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+            <p class="small-note">Points: 3 for a win, 1 for a draw, 0 for a loss.</p>
+        `;
+    }
+
+    area.innerHTML = `
+        <h4 style="color:#e5b638">LEAGUE TABLE</h4>
+        ${tableHtml}
+        <hr class="section-divider">
+        <h4 style="color:#e5b638">FIXTURES & RESULTS</h4>
+        ${fixturesHtml}
+    `;
+}
+
+
+// --------------------------------------------------
+// SAVE MATCH RESULT
+// --------------------------------------------------
+
+async function saveMatchResult(matchId, divisionId) {
+    if (!canManageDivision(divisionId)) {
+        alert("You are not authorised to manage this division.");
+        return;
+    }
+
+    const homeInput = document.getElementById("home-score-" + matchId);
+    const awayInput = document.getElementById("away-score-" + matchId);
+
+    const homeScore = homeInput.value.trim();
+    const awayScore = awayInput.value.trim();
+
+    if (homeScore === "" || awayScore === "") {
+        alert("Please enter both players' scores.");
+        return;
+    }
+
+    if (!Number.isInteger(Number(homeScore)) ||
+        !Number.isInteger(Number(awayScore)) ||
+        Number(homeScore) < 0 ||
+        Number(awayScore) < 0) {
+        alert("Scores must be whole numbers of zero or higher.");
+        return;
+    }
+
+    if (!confirm("Save this match result and update the league table?")) return;
+
+    const { error } = await client
+        .from("matches")
+        .update({
+            home_score: Number(homeScore),
+            away_score: Number(awayScore),
+            status: "completed",
+            entered_by: currentUser.id
+        })
+        .eq("id", matchId)
+        .eq("division_id", divisionId);
+
+    if (error) {
+        alert("Could not save result: " + error.message);
+        return;
+    }
+
+    alert("Result saved. The league table will now update.");
+    await loadDivisionLeague(divisionId);
+}
+
+
+// --------------------------------------------------
+// SAVE MATCH DATE
+// --------------------------------------------------
+
+async function saveMatchDate(matchId, divisionId) {
+    if (!canManageDivision(divisionId)) {
+        alert("You are not authorised to manage this division.");
+        return;
+    }
+
+    const dateValue = document.getElementById("match-date-" + matchId).value;
+
+    const { error } = await client
+        .from("matches")
+        .update({
+            scheduled_at: dateValue ? new Date(dateValue).toISOString() : null
+        })
+        .eq("id", matchId)
+        .eq("division_id", divisionId);
+
+    if (error) {
+        alert("Could not save date: " + error.message);
+        return;
+    }
+
+    alert("Fixture date updated.");
+    await loadDivisionLeague(divisionId);
+}
+
+
+// --------------------------------------------------
+// CHANGE MATCH STATUS
+// --------------------------------------------------
+
+async function setMatchStatus(matchId, divisionId, status) {
+    if (!canManageDivision(divisionId)) {
+        alert("You are not authorised to manage this division.");
+        return;
+    }
+
+    if (!["scheduled", "postponed"].includes(status)) return;
+
+    if (!confirm("Change this fixture status to " + status + "?")) return;
+
+    const { error } = await client
+        .from("matches")
+        .update({ status })
+        .eq("id", matchId)
+        .eq("division_id", divisionId);
+
+    if (error) {
+        alert("Could not update fixture: " + error.message);
+        return;
+    }
+
+    await loadDivisionLeague(divisionId);
+}
+
+
+// --------------------------------------------------
+// REFRESH EVERYTHING
+// --------------------------------------------------
+
+async function refreshApplication() {
+    await updateAccountStatus();
+
+    await Promise.all([
+        loadDivisions(),
+        loadMyDivisions()
+    ]);
+
+    if (currentUser && (isSuperAdmin || managedDivisionIds.length)) {
+        await loadAdminRequests();
+        await loadAdminDivisions();
+
+        if (isSuperAdmin) {
+            await loadAdminAssignments();
+        } else {
+            document.getElementById("adminAssignments").textContent =
+                "Administrator assignment is controlled by the main administrator.";
+        }
+    }
+}
+
+
+// --------------------------------------------------
+// AUTH STATE CHANGES
+// --------------------------------------------------
 
 client.auth.onAuthStateChange(() => {
     setTimeout(() => {
-        updateAccountStatus();
-        loadMyDivisions();
-        displayDivisions();
+        refreshApplication();
     }, 0);
 });
 
 
+// --------------------------------------------------
 // INITIAL PAGE LOAD
+// --------------------------------------------------
 
-updateAccountStatus();
-loadDivisions();
-loadMyDivisions();
+(async function initialiseWebsite() {
+    await updateAccountStatus();
+    await loadDivisions();
+    await loadMyDivisions();
 
+    if (currentUser && (isSuperAdmin || managedDivisionIds.length)) {
+        await loadAdminRequests();
+        await loadAdminDivisions();
+
+        if (isSuperAdmin) {
+            await loadAdminAssignments();
+        }
+    }
+})();
 </script>
 
 </body>
