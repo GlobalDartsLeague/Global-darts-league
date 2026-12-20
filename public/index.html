@@ -703,12 +703,11 @@ async function loadAdminRequests() {
 
     area.textContent = "Loading requests...";
 
-    const { data, error } = await client
+    const { error } = await client
         .from("division_join_requests")
         .insert({
-            id,
-            division_id,
-            user_id,
+            division_id: d. id.
+            user_id: session.user.id.
             status: "pending"
             requested_at,
             divisions(name, platform),
