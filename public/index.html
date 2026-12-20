@@ -270,7 +270,56 @@ footer {
     </div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+async function loadMyDivisions() {
+    const dashboard = document.getElementById("playerDashboard");
+    const list = document.getElementById("myDivisions");
 
+    const { data: { session } } = await client.auth.getSession();
+
+    if (!session) {
+        dashboard.style.display = "none";
+        return;
+    }
+
+    dashboard.style.display = "block";
+    list.textContent = "Loading your divisions...";
+
+    const { data, error } = await client
+        .from("division_members")
+        .select(`
+            division_id,
+            divisions (
+                name,
+                platform,
+                division_type,
+                season
+            )
+        `)
+        .eq("user_id", session.user.id);
+
+    if (error) {
+        list.textContent = "Could not load your divisions: " + error.message;
+        return;
+    }
+
+    const currentSeason = (data || []).filter(
+        item => item.divisions && item.divisions.season === "8"
+    );
+
+    if (currentSeason.length === 0) {
+        list.textContent = "You haven't joined any Season 8 divisions yet.";
+        return;
+    }
+
+    list.innerHTML = currentSeason.map(item => `
+        <div class="division-card">
+            <h3>${escapeAdminText(item.divisions.name)}</h3>
+            <p>Platform: ${escapeAdminText(item.divisions.platform)}</p>
+            <p>Type: ${escapeAdminText(item.divisions.division_type)}</p>
+            <p>Season: 8</p>
+        </div>
+    `).join("");
+}
 <script>
 const SUPABASE_URL = "https://wppyskvrjdvtmkuefyzd.supabase.co";
 const SUPABASE_KEY = "sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk";
