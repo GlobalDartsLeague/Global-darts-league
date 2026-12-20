@@ -1,172 +1,217 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Darts League | Season 8</title>
-<style>.auth-box {
-    background:#1b2333;
-    border:1px solid #d4a62a;
-    border-radius:8px;
-    padding:20px;
-    max-width:500px;
-    margin:25px auto;
-}
 
-.auth-box h2 {
-    color:#e5b638;
-    text-align:center;
-}
-
-.auth-box input {
-    width:100%;
-    padding:13px;
-    margin:8px 0;
-    border-radius:5px;
-    border:1px solid #555;
-    background:#101522;
-    color:white;
-}
-
-.auth-box button {
-    width:100%;
-    padding:13px;
-    margin-top:10px;
-    background:#d4a62a;
-    color:#101522;
-    border:0;
-    border-radius:5px;
-    font-weight:bold;
-    cursor:pointer;
-}
-
-#authMessage {
-    text-align:center;
-    color:#e5b638;
-    margin-top:15px;
-}
-
-#accountStatus {
-    text-align:center;
-    color:#ddd;
-}
 <style>
-    
-<style>
-    
-* { box-sizing:border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
-    margin:0;
-    background:#101522;
-    color:white;
-    font-family:Arial,sans-serif;
+    margin: 0;
+    background: #101522;
+    color: white;
+    font-family: Arial, sans-serif;
 }
 
 header {
-    background:#080c16;
-    padding:30px 15px;
-    text-align:center;
-    border-bottom:3px solid #d4a62a;
+    background: #080c16;
+    padding: 30px 15px;
+    text-align: center;
+    border-bottom: 3px solid #d4a62a;
 }
 
 header h1 {
-    color:#e5b638;
-    font-size:30px;
-    margin:0;
+    color: #e5b638;
+    font-size: 30px;
+    margin: 0;
 }
 
-header p { color:#ccc; }
+header p {
+    color: #ccc;
+}
 
 nav {
-    background:#171e2e;
-    padding:15px;
-    text-align:center;
+    background: #171e2e;
+    padding: 15px;
+    text-align: center;
 }
 
 nav a {
-    color:white;
-    text-decoration:none;
-    margin:0 12px;
-    font-weight:bold;
+    color: white;
+    text-decoration: none;
+    margin: 0 12px;
+    font-weight: bold;
 }
 
 .hero {
-    text-align:center;
-    padding:45px 15px;
-    background:linear-gradient(135deg,#171e2e,#252c3d);
+    text-align: center;
+    padding: 45px 15px;
+    background: linear-gradient(135deg, #171e2e, #252c3d);
 }
 
-.hero h2 { color:#e5b638; }
+.hero h2 {
+    color: #e5b638;
+}
 
 .hero p {
-    color:#ddd;
-    line-height:1.6;
+    color: #ddd;
+    line-height: 1.6;
 }
 
 .container {
-    max-width:1000px;
-    margin:auto;
-    padding:25px 15px;
+    max-width: 1000px;
+    margin: auto;
+    padding: 25px 15px;
 }
 
 .section-title {
-    color:#e5b638;
-    text-align:center;
+    color: #e5b638;
+    text-align: center;
+}
+
+.auth-box {
+    background: #1b2333;
+    border: 1px solid #d4a62a;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 500px;
+    margin: 25px auto;
+}
+
+.auth-box h2 {
+    color: #e5b638;
+    text-align: center;
+}
+
+.auth-box input {
+    width: 100%;
+    padding: 13px;
+    margin: 8px 0;
+    border-radius: 5px;
+    border: 1px solid #555;
+    background: #101522;
+    color: white;
+}
+
+.auth-box button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    background: #d4a62a;
+    color: #101522;
+    border: 0;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#accountStatus {
+    text-align: center;
+    color: #ddd;
+}
+
+#authMessage {
+    text-align: center;
+    color: #e5b638;
+    margin-top: 15px;
 }
 
 .filters {
-    display:flex;
-    justify-content:center;
-    flex-wrap:wrap;
-    gap:10px;
-    margin:20px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
 }
 
 .filters button {
-    background:#252c3d;
-    border:1px solid #d4a62a;
-    color:white;
-    padding:12px 20px;
-    border-radius:6px;
-    font-weight:bold;
-    cursor:pointer;
+    background: #252c3d;
+    border: 1px solid #d4a62a;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
 .filters button.active,
 .filters button:hover {
-    background:#d4a62a;
-    color:#101522;
+    background: #d4a62a;
+    color: #101522;
 }
 
 .division-card {
-    background:#1b2333;
-    border:1px solid #343e52;
-    border-left:4px solid #d4a62a;
-    border-radius:8px;
-    padding:20px;
-    margin:15px 0;
+    background: #1b2333;
+    border: 1px solid #343e52;
+    border-left: 4px solid #d4a62a;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 15px 0;
 }
 
 .division-card h3 {
-    color:#e5b638;
-    margin-top:0;
+    color: #e5b638;
+    margin-top: 0;
 }
 
-.division-card p { color:#ddd; }
+.division-card p {
+    color: #ddd;
+}
+
+.division-card button {
+    background: #d4a62a;
+    color: #101522;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.division-card button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
 #message {
-    text-align:center;
-    color:#ccc;
-    padding:20px;
+    text-align: center;
+    color: #ccc;
+    padding: 20px;
+}
+
+#playerDashboard {
+    background: #171e2e;
+    border-top: 2px solid #d4a62a;
+    border-bottom: 2px solid #d4a62a;
+    padding: 25px 15px;
+}
+
+#playerDashboard h2 {
+    color: #e5b638;
+    text-align: center;
+}
+
+#playerDashboard > p {
+    text-align: center;
+    color: #ddd;
+}
+
+#myDivisions {
+    max-width: 1000px;
+    margin: auto;
 }
 
 footer {
-    text-align:center;
-    padding:25px;
-    background:#080c16;
-    color:#999;
-    margin-top:40px;
+    text-align: center;
+    padding: 25px;
+    background: #080c16;
+    color: #999;
+    margin-top: 40px;
 }
 </style>
 </head>
@@ -181,6 +226,7 @@ footer {
 <nav>
     <a href="#home">HOME</a>
     <a href="#divisions">DIVISIONS</a>
+    <a href="#playerDashboard">MY DASHBOARD</a>
 </nav>
 
 <section class="hero" id="home">
@@ -190,6 +236,7 @@ footer {
         Your journey to becoming a GDL champion starts here!
     </p>
 </section>
+
 <section class="container" id="account">
 
     <div class="auth-box">
@@ -239,6 +286,16 @@ footer {
     </div>
 
 </section>
+
+<section id="playerDashboard" style="display:none;">
+    <h2>MY PLAYER DASHBOARD 🎯</h2>
+    <p>Here are the divisions you have joined:</p>
+
+    <div id="myDivisions">
+        Loading your divisions...
+    </div>
+</section>
+
 <section class="container" id="divisions">
 
     <h2 class="section-title">SEASON 8 DIVISIONS</h2>
@@ -248,9 +305,18 @@ footer {
     </p>
 
     <div class="filters">
-        <button class="active" onclick="filterDivisions('all',this)">ALL DIVISIONS</button>
-        <button onclick="filterDivisions('Dartscounter',this)">DARTSCOUNTER</button>
-        <button onclick="filterDivisions('Scolia',this)">SCOLIA</button>
+        <button class="active"
+                onclick="filterDivisions('all',this)">
+            ALL DIVISIONS
+        </button>
+
+        <button onclick="filterDivisions('Dartscounter',this)">
+            DARTSCOUNTER
+        </button>
+
+        <button onclick="filterDivisions('Scolia',this)">
+            SCOLIA
+        </button>
     </div>
 
     <div id="message">Loading divisions...</div>
@@ -258,68 +324,25 @@ footer {
 
 </section>
 
+<section id="adminArea"
+         style="display:none;padding:25px;background:#172033;color:white;">
+
+    <h2>MAIN ADMIN DASHBOARD 🎯</h2>
+    <h3>Division Join Requests</h3>
+
+    <div id="adminRequests">
+        Loading requests...
+    </div>
+
+</section>
+
 <footer>
     GLOBAL DARTS LEAGUE 🎯<br>
     SEASON 8
 </footer>
-<section id="playerDashboard" style="display:none;">
-    <h2>MY PLAYER DASHBOARD 🎯</h2>
-    <p>Here are the divisions you have joined:</p>
-    <div id="myDivisions">
-        Loading your divisions...
-    </div>
-</section>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-async function loadMyDivisions() {
-    const dashboard = document.getElementById("playerDashboard");
-    const list = document.getElementById("myDivisions");
 
-    const { data: { session } } = await client.auth.getSession();
-
-    if (!session) {
-        dashboard.style.display = "none";
-        return;
-    }
-
-    dashboard.style.display = "block";
-    list.textContent = "Loading your divisions...";
-
-    const { data, error } = await client
-        .from("division_members")
-        .select(`
-            division_id,
-            divisions (
-                name,
-                platform,
-                division_type,
-                season
-            )
-        `)
-        .eq("user_id", session.user.id);
-
-    if (error) {
-        list.textContent = "Could not load your divisions: " + error.message;
-        return;
-    }
-
-    const currentSeason = (data || []).filter(
-        item => item.divisions && item.divisions.season === "8"
-    );
-
-    if (currentSeason.length === 0) {
-        list.textContent = "You haven't joined any Season 8 divisions yet.";
-        return;
-    }
-
-    list.innerHTML = currentSeason.map(item => `
-        <div class="division-card">
-            <h3>${escapeAdminText(item.divisions.name)}</h3>
-            <p>Platform: ${escapeAdminText(item.divisions.platform)}</p>
-            <p>Type: ${escapeAdminText(item.divisions.division_type)}</p>
-            <p>Season: 8</p>
-        </div>
-    `).join("");
-}
 <script>
 const SUPABASE_URL = "https://wppyskvrjdvtmkuefyzd.supabase.co";
 const SUPABASE_KEY = "sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk";
@@ -331,6 +354,20 @@ const client = window.supabase.createClient(
 
 let divisions = [];
 let currentFilter = "all";
+
+
+function escapeAdminText(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+
+// LOAD SEASON 8 DIVISIONS
 
 async function loadDivisions() {
     const message = document.getElementById("message");
@@ -359,23 +396,15 @@ async function loadDivisions() {
             divisions.length + " Season 8 divisions loaded successfully.";
 
         displayDivisions();
-function filterDivisions(platform, button) {
-    currentFilter = platform;
 
-    document.querySelectorAll(".filters button").forEach(btn => {
-        btn.classList.remove("active");
-    });
-
-    button.classList.add("active");
-
-    displayDivisions();
-}
     } catch (error) {
         console.error(error);
         message.textContent = "DATABASE ERROR: " + error.message;
     }
 }
 
+
+// DISPLAY DIVISIONS
 
 async function displayDivisions() {
     const list = document.getElementById("divisionList");
@@ -409,7 +438,6 @@ async function displayDivisions() {
         type.textContent = "Division type: " + d.division_type;
 
         const season = document.createElement("p");
-        season.className = "status";
         season.textContent = "Season " + d.season;
 
         card.append(heading, platform, type, season);
@@ -443,15 +471,20 @@ async function displayDivisions() {
             };
 
             card.appendChild(requestButton);
+
         } else {
-            const message = document.createElement("p");
-            message.textContent = "Log in to request to join.";
-            card.appendChild(message);
+            const loginMessage = document.createElement("p");
+            loginMessage.textContent = "Log in to request to join.";
+            card.appendChild(loginMessage);
         }
 
         list.appendChild(card);
     });
 }
+
+
+// FILTER DIVISIONS
+
 function filterDivisions(platform, button) {
     currentFilter = platform;
 
@@ -463,6 +496,10 @@ function filterDivisions(platform, button) {
 
     displayDivisions();
 }
+
+
+// REGISTER PLAYER
+
 async function registerPlayer() {
     const name = document.getElementById("registerName").value.trim();
     const email = document.getElementById("registerEmail").value.trim();
@@ -470,7 +507,8 @@ async function registerPlayer() {
     const message = document.getElementById("authMessage");
 
     if (!name || !email || password.length < 6) {
-        message.textContent = "Enter your name, email and a password of at least 6 characters.";
+        message.textContent =
+            "Enter your name, email and a password of at least 6 characters.";
         return;
     }
 
@@ -494,11 +532,15 @@ async function registerPlayer() {
     if (data.session) {
         message.textContent = "Registration successful!";
     } else {
-        message.textContent = "Registration received! Please check your email to confirm your account.";
+        message.textContent =
+            "Registration received! Please check your email to confirm your account.";
     }
 
     updateAccountStatus();
 }
+
+
+// PLAYER LOGIN
 
 async function loginPlayer() {
     const email = document.getElementById("loginEmail").value.trim();
@@ -518,8 +560,14 @@ async function loginPlayer() {
     }
 
     message.textContent = "Login successful!";
+
     updateAccountStatus();
+    loadMyDivisions();
+    displayDivisions();
 }
+
+
+// PLAYER LOGOUT
 
 async function logoutPlayer() {
     const { error } = await client.auth.signOut();
@@ -529,9 +577,16 @@ async function logoutPlayer() {
         return;
     }
 
-    document.getElementById("authMessage").textContent = "You have logged out.";
+    document.getElementById("authMessage").textContent =
+        "You have logged out.";
+
     updateAccountStatus();
+    loadMyDivisions();
+    displayDivisions();
 }
+
+
+// UPDATE ACCOUNT STATUS
 
 async function updateAccountStatus() {
     const { data } = await client.auth.getSession();
@@ -541,7 +596,6 @@ async function updateAccountStatus() {
     const registerArea = document.getElementById("registerArea");
     const loginArea = document.getElementById("loginArea");
     const logoutButton = document.getElementById("logoutButton");
-
     const adminArea = document.getElementById("adminArea");
 
     if (session) {
@@ -554,8 +608,8 @@ async function updateAccountStatus() {
         if (error) {
             status.textContent = "Profile error: " + error.message;
         } else if (profile) {
-            status.textContent = "PLAYER ACCOUNT 🎯 Logged in as: "
-                + profile.display_name;
+            status.textContent =
+                "PLAYER ACCOUNT 🎯 Logged in as: " + profile.display_name;
 
             if (profile.role === "super_admin") {
                 status.textContent += " | MAIN ADMIN";
@@ -564,6 +618,10 @@ async function updateAccountStatus() {
             } else {
                 adminArea.style.display = "none";
             }
+        } else {
+            status.textContent =
+                "PLAYER ACCOUNT 🎯 Logged in as: " + session.user.email;
+            adminArea.style.display = "none";
         }
 
         registerArea.style.display = "none";
@@ -579,13 +637,68 @@ async function updateAccountStatus() {
     }
 }
 
-client.auth.onAuthStateChange(() => {
-    updateAccountStatus();
-});
 
-updateAccountStatus();
-loadDivisions();
-    async function loadAdminRequests() {
+// PLAYER DASHBOARD
+
+async function loadMyDivisions() {
+    const dashboard = document.getElementById("playerDashboard");
+    const list = document.getElementById("myDivisions");
+
+    const { data: sessionData } = await client.auth.getSession();
+    const session = sessionData.session;
+
+    if (!session) {
+        dashboard.style.display = "none";
+        return;
+    }
+
+    dashboard.style.display = "block";
+    list.textContent = "Loading your divisions...";
+
+    const { data, error } = await client
+        .from("division_members")
+        .select(`
+            division_id,
+            divisions (
+                name,
+                platform,
+                division_type,
+                season
+            )
+        `)
+        .eq("user_id", session.user.id);
+
+    if (error) {
+        list.textContent =
+            "Could not load your divisions: " + error.message;
+        return;
+    }
+
+    const currentSeason = (data || []).filter(item =>
+        item.divisions && String(item.divisions.season) === "8"
+    );
+
+    if (currentSeason.length === 0) {
+        list.textContent =
+            "You haven't joined any Season 8 divisions yet.";
+        return;
+    }
+
+    list.innerHTML = currentSeason.map(item => `
+        <div class="division-card">
+            <h3>${escapeAdminText(item.divisions.name)}</h3>
+            <p>Platform: ${escapeAdminText(item.divisions.platform)}</p>
+            <p>Type: ${escapeAdminText(item.divisions.division_type)}</p>
+            <p>Season: 8</p>
+            <p>Membership: APPROVED ✓</p>
+        </div>
+    `).join("");
+}
+
+
+// MAIN ADMIN JOIN REQUESTS
+
+async function loadAdminRequests() {
     const area = document.getElementById("adminRequests");
 
     area.textContent = "Loading requests...";
@@ -604,7 +717,8 @@ loadDivisions();
         .order("requested_at", { ascending: true });
 
     if (error) {
-        area.textContent = "Error loading requests: " + error.message;
+        area.textContent =
+            "Error loading requests: " + error.message;
         return;
     }
 
@@ -614,7 +728,7 @@ loadDivisions();
     }
 
     area.innerHTML = data.map(request => `
-        <div style="background:#26344d; padding:15px; margin:12px 0; border-radius:8px;">
+        <div style="background:#26344d;padding:15px;margin:12px 0;border-radius:8px;">
             <strong>${escapeAdminText(request.profiles?.display_name || "Player")}</strong>
             <p>${escapeAdminText(request.divisions?.name || "Division")} - ${escapeAdminText(request.divisions?.platform || "")}</p>
             <button data-request="${request.id}" data-decision="approved">APPROVE</button>
@@ -638,29 +752,34 @@ loadDivisions();
                 alert("Error: " + error.message);
                 button.disabled = false;
             } else {
-                alert("Request " + button.dataset.decision + " successfully!");
+                alert(
+                    "Request " + button.dataset.decision + " successfully!"
+                );
                 loadAdminRequests();
             }
         });
     });
 }
 
-function escapeAdminText(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
-}
+
+// REFRESH WHEN LOGIN STATE CHANGES
+
+client.auth.onAuthStateChange(() => {
+    setTimeout(() => {
+        updateAccountStatus();
+        loadMyDivisions();
+        displayDivisions();
+    }, 0);
+});
+
+
+// INITIAL PAGE LOAD
+
+updateAccountStatus();
+loadDivisions();
+loadMyDivisions();
+
 </script>
-    <section id="adminArea" style="display:none; padding:25px; background:#172033; color:white;">
-    <h2>MAIN ADMIN DASHBOARD 🎯</h2>
-    <h3>Division Join Requests</h3>
-    <div id="adminRequests">
-        Loading requests...
-    </div>
-    </section>
+
 </body>
 </html>
