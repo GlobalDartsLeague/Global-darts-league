@@ -698,17 +698,18 @@ async function loadMyDivisions() {
 
 // MAIN ADMIN JOIN REQUESTS
 
+
 async function loadAdminRequests() {
     const area = document.getElementById("adminRequests");
 
     area.textContent = "Loading requests...";
 
-    const { error } = await client
+    const { data, error } = await client
         .from("division_join_requests")
-        .insert({
-            division_id: d. id.
-            user_id: session.user.id.
-            status: "pending"
+        .select(`
+            id,
+            division_id,
+            user_id,
             requested_at,
             divisions(name, platform),
             profiles(display_name)
@@ -717,8 +718,7 @@ async function loadAdminRequests() {
         .order("requested_at", { ascending: true });
 
     if (error) {
-        area.textContent =
-            "Error loading requests: " + error.message;
+        area.textContent = "Error loading requests: " + error.message;
         return;
     }
 
@@ -752,14 +752,14 @@ async function loadAdminRequests() {
                 alert("Error: " + error.message);
                 button.disabled = false;
             } else {
-                alert(
-                    "Request " + button.dataset.decision + " successfully!"
-                );
+                alert("Request " + button.dataset.decision + " successfully!");
                 loadAdminRequests();
             }
         });
     });
 }
+
+    
 
 
 // REFRESH WHEN LOGIN STATE CHANGES
