@@ -705,10 +705,11 @@ async function loadAdminRequests() {
 
     const { data, error } = await client
         .from("division_join_requests")
-        .select(`
+        .insert({
             id,
             division_id,
             user_id,
+            status: "pending"
             requested_at,
             divisions(name, platform),
             profiles(display_name)
