@@ -12,6 +12,10 @@ header h1{color:#e5b638;font-size:30px;margin:0}
 header p{color:#ccc;margin-bottom:0}
 nav{background:#171e2e;padding:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:20;border-bottom:1px solid #39445a}
 nav a{color:#fff;text-decoration:none;font-weight:bold;padding:10px 13px;border-radius:5px;font-size:14px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+.stat-box{background:#1b2333;border:1px solid #39445a;border-top:3px solid #d4a62a;border-radius:8px;padding:16px;text-align:center}
+.stat-box strong{display:block;color:#e5b638;font-size:26px;margin-bottom:6px}
+.stat-box span{color:#ccc;font-size:13px}
 nav a:hover,nav a.active{background:#d4a62a;color:#101522}
 .page{display:none;min-height:55vh}
 .page.active{display:block}
@@ -70,6 +74,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <a href="#divisions" data-page="divisions">DIVISIONS</a>
 <a href="#fixtures" data-page="fixtures">FIXTURES & RESULTS</a>
 <a href="#tables" data-page="tables">LEAGUE TABLES</a>
+<a href="#stats" data-page="stats">STATISTICS</a>
 <a href="#directory" data-page="directory">PLAYERS</a>
 <a href="#players" data-page="players">MY DASHBOARD</a>
 <a href="#account" data-page="account">MY ACCOUNT</a>
@@ -104,6 +109,12 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <div id="loginArea"><h3>Player Login</h3><input id="loginEmail" type="email" placeholder="Email address"><input id="loginPassword" type="password" placeholder="Password"><button onclick="loginPlayer()">LOG IN</button></div>
 <button id="logoutButton" onclick="logoutPlayer()" style="display:none">LOG OUT</button><div id="authMessage"></div>
 </div></div></section>
+
+<section class="page" id="page-stats"><div class="container">
+<h2 class="section-title">SEASON 8 PLAYER STATISTICS 🎯</h2>
+<p class="page-intro">Track appearances, wins, points and win percentages across the Season 8 divisions. Statistics update from the league tables after results are recorded.</p>
+<div id="statsCentreArea">Loading Season 8 statistics...</div>
+</div></section>
 
 <section class="page" id="page-directory"><div class="container">
 <h2 class="section-title">GDL PLAYERS 🎯</h2>
@@ -149,7 +160,7 @@ function showMessage(message){document.getElementById("authMessage").textContent
 
 // Simple multi-page navigation: each page is a separate view in this single index.html file.
 function showPage(page,updateHash=true){
- const valid=["home","divisions","fixtures","tables","directory","players","account","admin"];
+ const valid=["home","divisions","fixtures","tables","stats","directory","players","account","admin"];
  if(!valid.includes(page))page="home";
  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
  const target=document.getElementById("page-"+page);
@@ -158,6 +169,7 @@ function showPage(page,updateHash=true){
  if(updateHash&&location.hash!=="#"+page)history.pushState(null,"","#"+page);
  window.scrollTo({top:0,behavior:"smooth"});
  if(page==="fixtures"||page==="tables")renderLeagueViews();
+ if(page==="stats")loadStatsCentre();
  if(page==="directory")loadPlayersDirectory();
 }
 document.addEventListener("click",e=>{
@@ -352,6 +364,36 @@ async function setMatchStatus(matchId,divisionId,status){
  if(!confirm("Change this fixture status to "+status+"?"))return;
  const {error}=await client.from("matches").update({status}).eq("id",matchId).eq("division_id",divisionId);
  if(error){alert("Could not update fixture: "+error.message);return;}await renderLeagueViews();
+}
+
+
+async function loadStatsCentre(){
+ const area=document.getElementById("statsCentreArea");if(!area)return;
+ if(!currentUser){area.innerHTML="<p class=\"page-intro\">Please log in to view player statistics.</p>";return;}
+ if(!divisions.length){area.textContent="No Season 8 divisions are available yet.";return;}
+ area.textContent="Loading player statistics...";
+ const global={};let totalPlayed=0,totalWins=0,totalDraws=0,totalLosses=0,totalPoints=0,divisionSections=[];
+ for(const d of divisions){
+  const {data,error}=await client.from("division_standings").select("division_id,player_id,played,won,drawn,lost,points").eq("division_id",d.id);
+  if(error){area.textContent="Could not load statistics: "+error.message;return;}
+  const rows=data||[];const ids=[...new Set(rows.map(r=>r.player_id))];let names={};
+  if(ids.length){const {data:profiles,error:profileError}=await client.from("profiles").select("id,display_name").in("id",ids);if(profileError){area.textContent="Could not load player names: "+profileError.message;return;}(profiles||[]).forEach(x=>names[x.id]=x.display_name||"Player");}
+  const ranked=rows.map(r=>({playerId:r.player_id,name:names[r.player_id]||"Player",played:Number(r.played)||0,won:Number(r.won)||0,drawn:Number(r.drawn)||0,lost:Number(r.lost)||0,points:Number(r.points)||0}));
+  ranked.forEach(r=>{totalPlayed+=r.played;totalWins+=r.won;totalDraws+=r.drawn;totalLosses+=r.lost;totalPoints+=r.points;if(!global[r.playerId])global[r.playerId]={name:r.name,played:0,won:0,drawn:0,lost:0,points:0,divisions:0};const g=global[r.playerId];g.played+=r.played;g.won+=r.won;g.drawn+=r.drawn;g.lost+=r.lost;g.points+=r.points;g.divisions++;});
+  ranked.sort((a,b)=>b.points-a.points||b.won-a.won||b.played-a.played||a.name.localeCompare(b.name));
+  divisionSections.push({division:d,rows:ranked});
+ }
+ const players=Object.values(global).sort((a,b)=>b.points-a.points||b.won-a.won||b.played-a.played||a.name.localeCompare(b.name));
+ const pct=(won,played)=>played?((won/played)*100).toFixed(1)+"%":"—";
+ const metric=(value,label)=>`<div class="stat-box"><strong>${value}</strong><span>${label}</span></div>`;
+ let html=`<div class="stats-grid">${metric(players.length,"Players with table stats")}${metric(totalPlayed,"Total player appearances")}${metric(totalWins,"Wins recorded")}${metric(totalPoints,"League points awarded")}</div>`;
+ if(!players.length){html+="<div class=\"division-card\"><p>No statistics yet. Once fixtures are played and results entered, the leaderboards will appear here.</p></div>";area.innerHTML=html;return;}
+ html+='<h3 class="section-title">OVERALL SEASON LEADERS</h3><div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>WIN %</th><th>PTS</th><th>DIVISIONS</th></tr></thead><tbody>';
+ html+=players.map(r=>`<tr><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${pct(r.won,r.played)}</td><td><strong>${r.points}</strong></td><td>${r.divisions}</td></tr>`).join("");html+='</tbody></table></div>';
+ html+='<h3 class="section-title">DIVISION LEADERBOARDS</h3>';
+ divisionSections.forEach(section=>{html+=`<div class="division-card"><h3>${escapeAdminText(section.division.name)} — ${escapeAdminText(section.division.platform)}</h3>`;if(!section.rows.length){html+='<p>No completed match statistics yet.</p>';}else{html+='<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>';html+=section.rows.map(r=>`<tr><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${pct(r.won,r.played)}</td><td><strong>${r.points}</strong></td></tr>`).join("");html+='</tbody></table></div>';}html+='</div>';});
+ html+='<p class="small-note">P = matches played. Win percentage = wins divided by matches played. Overall totals add a player’s statistics across their Season 8 divisions; division tables show each division separately. Players with no recorded table statistics are not ranked yet.</p>';
+ area.innerHTML=html;
 }
 
 async function loadPlayersDirectory(){
