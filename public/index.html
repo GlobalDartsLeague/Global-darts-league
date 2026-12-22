@@ -80,6 +80,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <a href="#tables" data-page="tables">LEAGUE TABLES</a>
 <a href="#stats" data-page="stats">STATISTICS</a>
 <a href="#halloffame" data-page="halloffame">HALL OF FAME 🏆</a>
+<a href="#records" data-page="records">RECORDS CENTRE 📊</a>
 <a href="#directory" data-page="directory">PLAYERS</a>
 <a href="#players" data-page="players">MY DASHBOARD</a>
 <a href="#account" data-page="account">MY ACCOUNT</a>
@@ -131,6 +132,12 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <div id="hallOfFameArea">Loading Hall of Fame...</div>
 </div></section>
 
+<section class="page" id="page-records"><div class="container">
+<h2 class="section-title">GDL RECORDS CENTRE 📊</h2>
+<p class="page-intro">Season 8 records calculated from completed match results and league standings. Records refresh when this page is opened.</p>
+<div id="recordsCentreArea">Loading GDL records...</div>
+</div></section>
+
 <section class="page" id="page-directory"><div class="container">
 <h2 class="section-title">GDL PLAYERS 🎯</h2>
 <p class="page-intro">Browse player display names and Season 8 league statistics. Email addresses and passwords are never shown.</p>
@@ -175,7 +182,7 @@ function showMessage(message){document.getElementById("authMessage").textContent
 
 // Simple multi-page navigation: each page is a separate view in this single index.html file.
 function showPage(page,updateHash=true){
- const valid=["home","divisions","fixtures","tables","stats","halloffame","directory","players","account","admin"];
+ const valid=["home","divisions","fixtures","tables","stats","halloffame","records","directory","players","account","admin"];
  if(!valid.includes(page))page="home";
  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
  const target=document.getElementById("page-"+page);
@@ -186,6 +193,7 @@ function showPage(page,updateHash=true){
  if(page==="fixtures"||page==="tables")renderLeagueViews();
  if(page==="stats")loadStatsCentre();
  if(page==="halloffame")loadHallOfFame();
+ if(page==="records")loadRecordsCentre();
  if(page==="directory")loadPlayersDirectory();
 }
 document.addEventListener("click",e=>{
@@ -488,6 +496,63 @@ async function loadHallOfFame(){
  html+='</div><h3 class="section-title">DIVISION LEADERS — PROVISIONAL</h3>';
  sections.forEach(sec=>{const p=sec.rows[0];html+=`<div class="division-card"><h3>${escapeAdminText(sec.division.name)} — ${escapeAdminText(sec.division.platform)}</h3>${p?`<p style="font-size:20px;font-weight:bold">🥇 ${escapeAdminText(p.name)}</p><p>${p.points} points · ${p.won} wins · ${p.played} played · ${pct(p)} win rate</p>`:'<p>No results recorded yet.</p>'}</div>`;});
  html+='<p class="small-note">These honours are calculated from the current Season 8 league standings and refresh when this page is opened. Division leaders are provisional, not confirmed champions. Official season and division champions can only be named once the relevant competition has finished and its final standings are confirmed. Player of the Month and its monthly winner archive are shown in the Statistics section.</p>';
+ area.innerHTML=html;
+}
+
+
+async function loadRecordsCentre(){
+ const area=document.getElementById("recordsCentreArea");if(!area)return;
+ if(!currentUser){area.innerHTML='<p class="page-intro">Please log in to view the GDL Records Centre.</p>';return;}
+ if(!divisions.length){area.textContent="No Season 8 divisions are available yet.";return;}
+ area.textContent="Calculating Season 8 records...";
+ const divisionIds=divisions.map(d=>d.id);
+ const {data:matches,error:matchError}=await client.from("matches").select("id,division_id,home_player,away_player,scheduled_at,created_at,home_score,away_score,status").in("division_id",divisionIds).eq("status","completed");
+ if(matchError){area.textContent="Could not load completed matches: "+matchError.message;return;}
+ const completed=(matches||[]).filter(m=>m.home_player&&m.away_player&&m.home_score!==null&&m.away_score!==null);
+ const standingsByPlayer={};
+ for(const d of divisions){
+  const {data,error}=await client.from("division_standings").select("player_id,played,won,drawn,lost,points").eq("division_id",d.id);
+  if(error){area.textContent="Could not load league records: "+error.message;return;}
+  (data||[]).forEach(r=>{if(!r.player_id)return;if(!standingsByPlayer[r.player_id])standingsByPlayer[r.player_id]={played:0,won:0,drawn:0,lost:0,points:0};const t=standingsByPlayer[r.player_id];t.played+=Number(r.played)||0;t.won+=Number(r.won)||0;t.drawn+=Number(r.drawn)||0;t.lost+=Number(r.lost)||0;t.points+=Number(r.points)||0;});
+ }
+ const ids=[...new Set([...Object.keys(standingsByPlayer),...completed.flatMap(m=>[m.home_player,m.away_player])])];
+ const names={};
+ if(ids.length){const {data:profiles,error}=await client.from("profiles").select("id,display_name").in("id",ids);if(error){area.textContent="Could not load player names: "+error.message;return;}(profiles||[]).forEach(p=>names[p.id]=p.display_name||"Player");}
+ const players=Object.entries(standingsByPlayer).map(([id,stats])=>({id,name:names[id]||"Player",...stats,longestStreak:0,currentStreak:0}));
+ const byId={};players.forEach(p=>byId[p.id]=p);
+ const timeline=completed.slice().sort((a,b)=>new Date(a.scheduled_at||a.created_at||0)-new Date(b.scheduled_at||b.created_at||0));
+ const outcomes={};
+ timeline.forEach(m=>{
+  const hs=Number(m.home_score),as=Number(m.away_score);
+  const homeResult=hs>as?"W":hs<as?"L":"D";
+  const awayResult=hs<as?"W":hs>as?"L":"D";
+  [[m.home_player,homeResult],[m.away_player,awayResult]].forEach(([id,result])=>{if(!outcomes[id])outcomes[id]=[];outcomes[id].push(result);});
+ });
+ Object.entries(outcomes).forEach(([id,results])=>{
+  let run=0,best=0;results.forEach(result=>{if(result==="W"){run++;best=Math.max(best,run);}else run=0;});
+  let current=0;for(let i=results.length-1;i>=0&&results[i]==="W";i--)current++;
+  if(byId[id]){byId[id].longestStreak=best;byId[id].currentStreak=current;}
+ });
+ const sort=(key)=>(a,b)=>b[key]-a[key]||a.name.localeCompare(b.name);
+ const categories=[
+  {title:"MOST LEAGUE POINTS",key:"points",unit:"points"},
+  {title:"MOST MATCH WINS",key:"won",unit:"wins"},
+  {title:"MOST MATCH APPEARANCES",key:"played",unit:"matches played"},
+  {title:"LONGEST WINNING STREAK",key:"longestStreak",unit:"consecutive wins"},
+  {title:"CURRENT WINNING STREAK",key:"currentStreak",unit:"consecutive wins"}
+ ];
+ const metric=(value,label)=>`<div class="stat-box"><strong>${value}</strong><span>${label}</span></div>`;
+ let html=`<div class="stats-grid">${metric(completed.length,"Completed matches")}${metric(players.length,"Players with league records")}${metric(players.reduce((n,p)=>n+p.won,0),"League wins")}${metric(players.reduce((n,p)=>n+p.points,0),"League points")}</div>`;
+ if(!players.length){html+='<div class="division-card"><p>No records are available yet. Records will appear after completed matches have been entered and the league tables updated.</p></div>';}
+ else{
+  html+='<h3 class="section-title">SEASON 8 RECORD HOLDERS</h3><div class="home-grid">';
+  categories.forEach(c=>{const leader=players.slice().sort(sort(c.key))[0];html+=`<div class="division-card"><h3>${c.title}</h3>${leader&&leader[c.key]>0?`<p style="font-size:22px;color:#fff;font-weight:bold">${escapeAdminText(leader.name)}</p><p>${leader[c.key]} ${c.unit}</p>`:'<p>No record established yet.</p>'}</div>`;});
+  html+='</div><h3 class="section-title">PLAYER RECORDS TABLE</h3><div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>PLAYED</th><th>WINS</th><th>POINTS</th><th>LONGEST WIN STREAK</th><th>CURRENT WIN STREAK</th></tr></thead><tbody>';
+  html+=players.slice().sort((a,b)=>b.points-a.points||b.won-a.won||a.name.localeCompare(b.name)).map(p=>`<tr><td>${escapeAdminText(p.name)}</td><td>${p.played}</td><td>${p.won}</td><td><strong>${p.points}</strong></td><td>${p.longestStreak}</td><td>${p.currentStreak}</td></tr>`).join("");
+  html+='</tbody></table></div>';
+ }
+ html+='<hr class="section-divider"><h3 class="section-title">COMING NEXT: SCORING RECORDS 🎯</h3><div class="division-card"><p><strong>180s · Highest checkouts · Match averages</strong></p><p>These records need extra scoring details to be captured for each match. They are not calculated from the league win/loss score alone, so they will be added once the website has a proper match-statistics entry feature.</p></div>';
+ html+='<p class="small-note">Winning streaks are calculated in date order from completed matches; a draw or defeat ends a streak. Match date uses the scheduled date, falling back to the record creation date where necessary. League totals are taken from the Season 8 standings.</p>';
  area.innerHTML=html;
 }
 
