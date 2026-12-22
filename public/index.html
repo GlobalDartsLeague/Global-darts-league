@@ -48,6 +48,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .admin-inner{max-width:1100px;margin:auto}
 .admin-card{background:#202c42}
 .small-note{color:#aaa;font-size:13px;line-height:1.5}
+.monthly-winner{background:linear-gradient(135deg,#282f40,#1b2333);border:2px solid #d4a62a;border-radius:10px;padding:22px;text-align:center;margin:18px 0}
+.monthly-winner h3{color:#e5b638;margin:0 0 8px}
+.monthly-winner .winner-name{font-size:26px;font-weight:bold;color:#fff;margin:10px 0}
+.monthly-select{max-width:360px;margin:12px auto 20px;display:block}
 .match-actions{margin-top:12px;padding-top:10px;border-top:1px solid #48536a}
 .match-actions input,.match-actions select{max-width:180px;display:inline-block}
 .table-wrap{overflow-x:auto}
@@ -114,6 +118,10 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2 class="section-title">SEASON 8 PLAYER STATISTICS 🎯</h2>
 <p class="page-intro">Track appearances, wins, points and win percentages across the Season 8 divisions. Statistics update from the league tables after results are recorded.</p>
 <div id="statsCentreArea">Loading Season 8 statistics...</div>
+<hr class="section-divider">
+<h2 class="section-title">PLAYER OF THE MONTH 🏆</h2>
+<p class="page-intro">Monthly rankings are calculated from completed Season 8 matches, using 3 points for a win and 1 point each for a draw.</p>
+<div id="monthlyAwardArea">Loading monthly awards...</div>
 </div></section>
 
 <section class="page" id="page-directory"><div class="container">
@@ -387,13 +395,63 @@ async function loadStatsCentre(){
  const pct=(won,played)=>played?((won/played)*100).toFixed(1)+"%":"—";
  const metric=(value,label)=>`<div class="stat-box"><strong>${value}</strong><span>${label}</span></div>`;
  let html=`<div class="stats-grid">${metric(players.length,"Players with table stats")}${metric(totalPlayed,"Total player appearances")}${metric(totalWins,"Wins recorded")}${metric(totalPoints,"League points awarded")}</div>`;
- if(!players.length){html+="<div class=\"division-card\"><p>No statistics yet. Once fixtures are played and results entered, the leaderboards will appear here.</p></div>";area.innerHTML=html;return;}
+ if(!players.length){html+="<div class=\"division-card\"><p>No statistics yet. Once fixtures are played and results entered, the leaderboards will appear here.</p></div>";area.innerHTML=html;await loadPlayerOfMonth();return;}
  html+='<h3 class="section-title">OVERALL SEASON LEADERS</h3><div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>WIN %</th><th>PTS</th><th>DIVISIONS</th></tr></thead><tbody>';
  html+=players.map(r=>`<tr><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${pct(r.won,r.played)}</td><td><strong>${r.points}</strong></td><td>${r.divisions}</td></tr>`).join("");html+='</tbody></table></div>';
  html+='<h3 class="section-title">DIVISION LEADERBOARDS</h3>';
  divisionSections.forEach(section=>{html+=`<div class="division-card"><h3>${escapeAdminText(section.division.name)} — ${escapeAdminText(section.division.platform)}</h3>`;if(!section.rows.length){html+='<p>No completed match statistics yet.</p>';}else{html+='<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>';html+=section.rows.map(r=>`<tr><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${pct(r.won,r.played)}</td><td><strong>${r.points}</strong></td></tr>`).join("");html+='</tbody></table></div>';}html+='</div>';});
  html+='<p class="small-note">P = matches played. Win percentage = wins divided by matches played. Overall totals add a player’s statistics across their Season 8 divisions; division tables show each division separately. Players with no recorded table statistics are not ranked yet.</p>';
  area.innerHTML=html;
+ await loadPlayerOfMonth();
+}
+
+async function loadPlayerOfMonth(){
+ const area=document.getElementById("monthlyAwardArea");if(!area)return;
+ if(!currentUser){area.innerHTML='<p class="page-intro">Please log in to view Player of the Month.</p>';return;}
+ if(!divisions.length){area.textContent="No Season 8 divisions are available yet.";return;}
+ area.textContent="Calculating monthly rankings...";
+ const divisionIds=divisions.map(d=>d.id);
+ const {data:matches,error}=await client.from("matches").select("id,division_id,home_player,away_player,scheduled_at,created_at,home_score,away_score,status").in("division_id",divisionIds).eq("status","completed");
+ if(error){area.textContent="Could not load monthly results: "+error.message;return;}
+ const completed=(matches||[]).filter(m=>m.home_score!==null&&m.away_score!==null);
+ if(!completed.length){area.innerHTML='<div class="division-card"><p>No completed matches have been recorded yet. The first Player of the Month leaderboard will appear as soon as results are entered.</p></div>';return;}
+ const playerIds=[...new Set(completed.flatMap(m=>[m.home_player,m.away_player]).filter(Boolean))];
+ let names={};
+ if(playerIds.length){const {data:profiles,error:profileError}=await client.from("profiles").select("id,display_name").in("id",playerIds);if(profileError){area.textContent="Could not load player names: "+profileError.message;return;}(profiles||[]).forEach(p=>names[p.id]=p.display_name||"Player");}
+ const monthly={};
+ completed.forEach(m=>{
+  const dateValue=m.scheduled_at||m.created_at;if(!dateValue)return;
+  const date=new Date(dateValue);if(Number.isNaN(date.getTime()))return;
+  const key=date.toISOString().slice(0,7);const division=divisions.find(d=>d.id===m.division_id);
+  if(!monthly[key])monthly[key]={players:{},matches:0};monthly[key].matches++;
+  const ensure=id=>{if(!monthly[key].players[id])monthly[key].players[id]={id,name:names[id]||"Player",played:0,won:0,drawn:0,lost:0,points:0,divisions:new Set()};return monthly[key].players[id];};
+  const home=ensure(m.home_player),away=ensure(m.away_player);home.played++;away.played++;
+  if(division){home.divisions.add(division.name);away.divisions.add(division.name);}
+  const hs=Number(m.home_score),as=Number(m.away_score);
+  if(hs>as){home.won++;home.points+=3;away.lost++;}
+  else if(as>hs){away.won++;away.points+=3;home.lost++;}
+  else{home.drawn++;away.drawn++;home.points++;away.points++;}
+ });
+ const keys=Object.keys(monthly).sort();
+ const now=new Date();const currentKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ if(!keys.includes(currentKey))keys.push(currentKey);
+ keys.sort().reverse();
+ const formatMonth=key=>{const [y,m]=key.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});};
+ const options=keys.map(k=>`<option value="${k}">${formatMonth(k)}</option>`).join("");
+ area.innerHTML=`<label for="monthlyMonthSelect">Choose month</label><select class="monthly-select" id="monthlyMonthSelect">${options}</select><div id="monthlyMonthContent"></div><h3 class="section-title">PREVIOUS MONTHLY WINNERS</h3><div id="monthlyWinnersHistory"></div>`;
+ const select=document.getElementById("monthlyMonthSelect");select.value=keys[0];
+ const renderMonth=key=>{
+  const content=document.getElementById("monthlyMonthContent");const record=monthly[key];
+  if(!record||!Object.keys(record.players).length){content.innerHTML=`<div class="division-card"><p>No completed results recorded for ${formatMonth(key)} yet.</p></div>`;return;}
+  const rows=Object.values(record.players).sort((a,b)=>b.points-a.points||b.won-a.won||(b.played?b.won/b.played:0)-(a.played?a.won/a.played:0)||a.name.localeCompare(b.name));
+  const winner=rows[0];const winPct=(p)=>p.played?((p.won/p.played)*100).toFixed(1)+"%":"—";
+  content.innerHTML=`<div class="monthly-winner"><h3>🏆 PLAYER OF THE MONTH</h3><div>${formatMonth(key)}</div><div class="winner-name">${escapeAdminText(winner.name)}</div><div>${winner.points} points · ${winner.won} wins · ${winner.played} matches</div></div><div class="stats-grid"><div class="stat-box"><strong>${record.matches}</strong><span>Completed matches</span></div><div class="stat-box"><strong>${rows.length}</strong><span>Players featured</span></div><div class="stat-box"><strong>${winner.points}</strong><span>Winner's points</span></div></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${winPct(r)}</td><td><strong>${r.points}</strong></td></tr>`).join("")}</tbody></table></div><p class="small-note">Monthly points are calculated from completed match scores: 3 for a win, 1 each for a draw, 0 for a loss. The match's scheduled date is used; if no scheduled date exists, its record creation date is used. Ties are broken by wins, then win percentage.</p>`;
+ };
+ select.addEventListener("change",()=>renderMonth(select.value));renderMonth(select.value);
+ const history=document.getElementById("monthlyWinnersHistory");
+ const pastKeys=keys.filter(k=>k<currentKey&&monthly[k]&&Object.keys(monthly[k].players).length).sort().reverse();
+ if(!pastKeys.length){history.innerHTML='<p class="page-intro">Previous monthly winners will appear here after each month has completed.</p>';}
+ else{history.innerHTML=pastKeys.map(k=>{const rows=Object.values(monthly[k].players).sort((a,b)=>b.points-a.points||b.won-a.won||(b.played?b.won/b.played:0)-(a.played?a.won/a.played:0)||a.name.localeCompare(b.name));const w=rows[0];return `<div class="division-card"><h3>${formatMonth(k)}</h3><p><strong>${escapeAdminText(w.name)}</strong> — ${w.points} points, ${w.won} wins from ${w.played} matches.</p></div>`;}).join("");}
 }
 
 async function loadPlayersDirectory(){
