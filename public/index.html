@@ -79,6 +79,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <a href="#fixtures" data-page="fixtures">FIXTURES & RESULTS</a>
 <a href="#tables" data-page="tables">LEAGUE TABLES</a>
 <a href="#stats" data-page="stats">STATISTICS</a>
+<a href="#halloffame" data-page="halloffame">HALL OF FAME 🏆</a>
 <a href="#directory" data-page="directory">PLAYERS</a>
 <a href="#players" data-page="players">MY DASHBOARD</a>
 <a href="#account" data-page="account">MY ACCOUNT</a>
@@ -122,6 +123,12 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2 class="section-title">PLAYER OF THE MONTH 🏆</h2>
 <p class="page-intro">Monthly rankings are calculated from completed Season 8 matches, using 3 points for a win and 1 point each for a draw.</p>
 <div id="monthlyAwardArea">Loading monthly awards...</div>
+</div></section>
+
+<section class="page" id="page-halloffame"><div class="container">
+<h2 class="section-title">GDL HALL OF FAME 🏆</h2>
+<p class="page-intro">Automatically calculated Season 8 honours and records, updated as completed match results are added.</p>
+<div id="hallOfFameArea">Loading Hall of Fame...</div>
 </div></section>
 
 <section class="page" id="page-directory"><div class="container">
@@ -168,7 +175,7 @@ function showMessage(message){document.getElementById("authMessage").textContent
 
 // Simple multi-page navigation: each page is a separate view in this single index.html file.
 function showPage(page,updateHash=true){
- const valid=["home","divisions","fixtures","tables","stats","directory","players","account","admin"];
+ const valid=["home","divisions","fixtures","tables","stats","halloffame","directory","players","account","admin"];
  if(!valid.includes(page))page="home";
  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
  const target=document.getElementById("page-"+page);
@@ -178,6 +185,7 @@ function showPage(page,updateHash=true){
  window.scrollTo({top:0,behavior:"smooth"});
  if(page==="fixtures"||page==="tables")renderLeagueViews();
  if(page==="stats")loadStatsCentre();
+ if(page==="halloffame")loadHallOfFame();
  if(page==="directory")loadPlayersDirectory();
 }
 document.addEventListener("click",e=>{
@@ -452,6 +460,35 @@ async function loadPlayerOfMonth(){
  const pastKeys=keys.filter(k=>k<currentKey&&monthly[k]&&Object.keys(monthly[k].players).length).sort().reverse();
  if(!pastKeys.length){history.innerHTML='<p class="page-intro">Previous monthly winners will appear here after each month has completed.</p>';}
  else{history.innerHTML=pastKeys.map(k=>{const rows=Object.values(monthly[k].players).sort((a,b)=>b.points-a.points||b.won-a.won||(b.played?b.won/b.played:0)-(a.played?a.won/a.played:0)||a.name.localeCompare(b.name));const w=rows[0];return `<div class="division-card"><h3>${formatMonth(k)}</h3><p><strong>${escapeAdminText(w.name)}</strong> — ${w.points} points, ${w.won} wins from ${w.played} matches.</p></div>`;}).join("");}
+}
+
+async function loadHallOfFame(){
+ const area=document.getElementById("hallOfFameArea");if(!area)return;
+ if(!currentUser){area.innerHTML='<p class="page-intro">Please log in to view the Hall of Fame and player records.</p>';return;}
+ if(!divisions.length){area.textContent="No Season 8 divisions are available yet.";return;}
+ area.textContent="Calculating Season 8 honours...";
+ const overall={};const sections=[];
+ for(const d of divisions){
+  const {data,error}=await client.from("division_standings").select("division_id,player_id,played,won,drawn,lost,points").eq("division_id",d.id);
+  if(error){area.textContent="Could not load Hall of Fame records: "+error.message;return;}
+  const rows=data||[];const ids=[...new Set(rows.map(r=>r.player_id).filter(Boolean))];let names={};
+  if(ids.length){const {data:profiles,error:pe}=await client.from("profiles").select("id,display_name").in("id",ids);if(pe){area.textContent="Could not load player names: "+pe.message;return;}(profiles||[]).forEach(p=>names[p.id]=p.display_name||"Player");}
+  const ranked=rows.map(r=>({id:r.player_id,name:names[r.player_id]||"Player",played:Number(r.played)||0,won:Number(r.won)||0,drawn:Number(r.drawn)||0,lost:Number(r.lost)||0,points:Number(r.points)||0}));
+  ranked.forEach(r=>{if(!overall[r.id])overall[r.id]={...r,divisions:0};const o=overall[r.id];o.played+=r.played;o.won+=r.won;o.drawn+=r.drawn;o.lost+=r.lost;o.points+=r.points;o.divisions++;});
+  ranked.sort((a,b)=>b.points-a.points||b.won-a.won||(b.played?b.won/b.played:0)-(a.played?a.won/a.played:0)||a.name.localeCompare(b.name));
+  sections.push({division:d,rows:ranked});
+ }
+ const players=Object.values(overall);const pct=p=>p.played?((p.won/p.played)*100).toFixed(1)+"%":"—";
+ const metric=(v,l)=>`<div class="stat-box"><strong>${v}</strong><span>${l}</span></div>`;
+ let html=`<div class="stats-grid">${metric(players.length,"Players on the record board")}${metric(players.reduce((n,p)=>n+p.played,0),"Player appearances")}${metric(players.reduce((n,p)=>n+p.won,0),"Wins recorded")}${metric(players.reduce((n,p)=>n+p.points,0),"League points")}</div>`;
+ if(!players.length){html+='<div class="division-card"><p>The Hall of Fame will fill automatically when match results are entered and standings are updated.</p></div>';area.innerHTML=html;return;}
+ const categories=[{title:"MOST LEAGUE POINTS",sort:(a,b)=>b.points-a.points||b.won-a.won},{title:"MOST MATCH WINS",sort:(a,b)=>b.won-a.won||b.points-a.points},{title:"MOST MATCH APPEARANCES",sort:(a,b)=>b.played-a.played||b.won-a.won},{title:"BEST WIN PERCENTAGE (MINIMUM 5 MATCHES)",sort:(a,b)=>(b.won/b.played)-(a.won/a.played)||b.won-a.won,filter:p=>p.played>=5}];
+ html+='<h3 class="section-title">SEASON 8 RECORD HOLDERS</h3><div class="home-grid">';
+ categories.forEach(c=>{const list=players.filter(c.filter||(()=>true)).sort(c.sort);const p=list[0];html+=`<div class="division-card"><h3>${c.title}</h3>${p?`<p style="font-size:22px;color:#fff;font-weight:bold">${escapeAdminText(p.name)}</p><p>${c.title.includes("PERCENTAGE")?pct(p):c.title.includes("WINS")?p.won:c.title.includes("APPEARANCES")?p.played:p.points} ${c.title.includes("PERCENTAGE")?"win rate":c.title.includes("WINS")?"wins":c.title.includes("APPEARANCES")?"matches played":"points"}</p>`:'<p>Not enough results yet.</p>'}</div>`;});
+ html+='</div><h3 class="section-title">DIVISION LEADERS — PROVISIONAL</h3>';
+ sections.forEach(sec=>{const p=sec.rows[0];html+=`<div class="division-card"><h3>${escapeAdminText(sec.division.name)} — ${escapeAdminText(sec.division.platform)}</h3>${p?`<p style="font-size:20px;font-weight:bold">🥇 ${escapeAdminText(p.name)}</p><p>${p.points} points · ${p.won} wins · ${p.played} played · ${pct(p)} win rate</p>`:'<p>No results recorded yet.</p>'}</div>`;});
+ html+='<p class="small-note">These honours are calculated from the current Season 8 league standings and refresh when this page is opened. Division leaders are provisional, not confirmed champions. Official season and division champions can only be named once the relevant competition has finished and its final standings are confirmed. Player of the Month and its monthly winner archive are shown in the Statistics section.</p>';
+ area.innerHTML=html;
 }
 
 async function loadPlayersDirectory(){
