@@ -166,6 +166,23 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 </div></div><div id="notAdminMessage" class="container page-intro" style="display:none">The administration area is only available to authorised administrators.</div>
 </section>
 </main>
+<div id="resultModal" style="display:none;position:fixed;inset:0;background:#000c;z-index:1000;overflow-y:auto;padding:20px">
+ <div class="admin-card" style="max-width:550px;margin:25px auto">
+  <h2>SUBMIT MATCH RESULT 🎯</h2>
+  <p id="ocrStatus">Upload a screenshot of your Dartscounter or Scolia match result.</p>
+  <input id="resultScreenshot" type="file" accept="image/*">
+  <button type="button" id="readScreenshotButton">READ SCREENSHOT</button>
+  <label>OCR text (check what has been read)</label>
+  <textarea id="ocrText" rows="6" style="width:100%;background:#101522;color:white;padding:10px;border-radius:5px"></textarea>
+  <p>Confirm the official legs won before submitting.</p>
+  <label>Home player legs</label>
+  <input id="resultHomeLegs" type="number" min="0" max="99">
+  <label>Away player legs</label>
+  <input id="resultAwayLegs" type="number" min="0" max="99">
+  <button type="button" id="submitResultButton">SUBMIT TO OPPONENT</button>
+  <button type="button" onclick="closeResultWindow()">CANCEL</button>
+ </div>
+</div>
 <footer>GLOBAL DARTS LEAGUE 🎯<br>SEASON 8</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
