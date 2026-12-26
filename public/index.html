@@ -257,7 +257,14 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 
 <label for="resultScreenshot">Match screenshot</label>
 <input id="resultScreenshot" type="file" accept="image/*">
-
+<label for="matchScreenshot">UPLOAD MATCH SCREENSHOT</label>
+<input
+ type="file"
+ id="matchScreenshot"
+ accept="image/*"
+ capture="environment"
+ required
+>
 <button type="button" id="readScreenshotButton" onclick="readMatchScreenshot()">READ SCREENSHOT</button>
 
 <label for="ocrText">OCR text — check what has been read</label>
