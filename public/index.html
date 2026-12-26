@@ -335,29 +335,67 @@ async function loadDivisions(){
   message.textContent="DATABASE ERROR: "+error.message;
  }
 }
+
 async function displayDivisions(){
  const list=document.getElementById("divisionList");
  list.innerHTML="";
+
  const {data:sessionData}=await client.auth.getSession();
  const session=sessionData.session;
- const filtered=currentFilter==="all"?divisions:divisions.filter(d=>d.platform.toLowerCase()===currentFilter.toLowerCase());
- if(!filtered.length){list.textContent="No divisions found.";return;}
+
+ const filtered=currentFilter==="all"
+  ?divisions
+  :divisions.filter(d=>d.platform.toLowerCase()===currentFilter.toLowerCase());
+
+ if(!filtered.length){
+  list.textContent="No divisions found.";
+  return;
+ }
+
  for(const d of filtered){
   const card=document.createElement("div");
   card.className="division-card";
-  card.innerHTML=`<h3>${escapeAdminText(d.name)}</h3><p>Platform: ${escapeAdminText(d.platform)}</p><p>Division type: ${escapeAdminText(d.division_type)}</p><p>Season ${escapeAdminText(d.season)}</p>`;
+
+  card.innerHTML=`
+   <h3>${escapeAdminText(d.name)}</h3>
+   <p>Platform: ${escapeAdminText(d.platform)}</p>
+   <p>Division type: ${escapeAdminText(d.division_type)}</p>
+   <p>Season ${escapeAdminText(d.season)}</p>
+  `;
+
+  const viewButton=document.createElement("button");
+  viewButton.textContent="VIEW PLAYERS";
+  viewButton.onclick=()=>{
+   alert("Player list for "+d.name+" will be displayed here.");
+  };
+  card.appendChild(viewButton);
+
   if(session){
    const b=document.createElement("button");
    b.textContent="REQUEST TO JOIN";
+
    b.onclick=async()=>{
     b.disabled=true;
     b.textContent="SENDING REQUEST...";
-    const {error}=await client.from("division_join_requests").insert({division_id:d.id,user_id:session.user.id});
+
+    const {error}=await client.from("division_join_requests").insert({
+     division_id:d.id,
+     user_id:session.user.id
+    });
+
     if(error){
-     if(error.code==="23505")b.textContent="REQUEST ALREADY SENT";
-     else{b.textContent="REQUEST FAILED";alert(error.message);b.disabled=false;}
-    }else b.textContent="REQUEST SENT ✓";
+     if(error.code==="23505"){
+      b.textContent="REQUEST ALREADY SENT";
+     }else{
+      b.textContent="REQUEST FAILED";
+      alert(error.message);
+      b.disabled=false;
+     }
+    }else{
+     b.textContent="REQUEST SENT ✓";
+    }
    };
+
    card.appendChild(b);
   }else{
    const p=document.createElement("p");
@@ -366,6 +404,7 @@ async function displayDivisions(){
   }
   list.appendChild(card);
  }
+
 }
 function filterDivisions(platform,button){
  currentFilter=platform;
