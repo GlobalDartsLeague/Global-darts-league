@@ -749,6 +749,7 @@ function closeResultWindow(){
 }
 
 /* Read the screenshot locally in the browser using Tesseract.js. */
+
 async function readMatchScreenshot(){
 
  const file=document.getElementById("resultScreenshot").files[0];
@@ -761,38 +762,63 @@ async function readMatchScreenshot(){
   return;
  }
 
- status.textContent="Checking OCR library...";
+ if(!output || !status || !button){
+  alert("OCR display elements are missing.");
+  return;
+ }
 
  if(!window.Tesseract){
-  status.textContent="ERROR: OCR library has not loaded.";
-  alert("Tesseract has not loaded. Check your internet connection.");
+  status.textContent="ERROR: Tesseract has not loaded.";
   return;
  }
 
  button.disabled=true;
+ output.value="Reading screenshot...";
 
  try{
-  status.textContent="Starting OCR...";
 
-  const result=await window.Tesseract.recognize(file,"eng");
+  status.textContent="OCR STARTED...";
 
-  output.value=result.data.text || "No text found.";
+  const result=await window.Tesseract.recognize(
+   file,
+   "eng",
+   {
+    logger: function(message){
+     if(message.status){
+      status.textContent=
+       "OCR: "+message.status+
+       (message.progress!==undefined
+        ? " "+Math.round(message.progress*100)+"%"
+        : "");
+     }
+    }
+   }
+  );
+
+  const text=result.data.text.trim();
+
+  output.value=text || "No text could be recognised.";
 
   status.textContent="OCR COMPLETE. Check the text above.";
 
  }catch(error){
 
-  console.error(error);
+  console.error("OCR ERROR:",error);
+
   status.textContent="OCR ERROR: "+error.message;
-  alert("OCR error: "+error.message);
+
+  output.value="OCR failed. Please try again.";
 
  }finally{
 
   button.disabled=false;
+
  }
+
 }
-window.readMatchScreenshot = readMatchScreenshot;
- 
+
+window.readMatchScreenshot=readMatchScreenshot;
+
 /* Upload evidence and create a pending result submission. */
 async function submitMatchResult(){
  if(!currentUser||!activeResultMatch){
