@@ -318,7 +318,7 @@ window.addEventListener("load", function() {
  window.Tesseract.createWorker("eng")
  .then(async worker=>{
 
-  status.textContent="OCR ENGINE WORKING";
+ status.textContent="OCR ENGINE WORKING";
 
   await worker.terminate();
 
@@ -774,6 +774,9 @@ function closeResultWindow(){
 async function readMatchScreenshot(){
 
  const file=document.getElementById("resultScreenshot").files[0];
+console.log("SCREENSHOT FILE:",file);
+console.log("SCREENSHOT SIZE:",file ? file.size : "NO FILE");
+console.log("SCREENSHOT TYPE:",file ? file.type : "NO FILE");
  const status=document.getElementById("ocrStatus");
  const output=document.getElementById("ocrText");
  const button=document.getElementById("readScreenshotButton");
