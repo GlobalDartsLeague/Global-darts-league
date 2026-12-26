@@ -296,7 +296,17 @@ READ SCREENSHOT
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+window.addEventListener("load", function() {
+  const status = document.getElementById("ocrStatus");
 
+  if (window.Tesseract) {
+    status.textContent = "OCR ENGINE READY";
+  } else {
+    status.textContent = "OCR ENGINE NOT LOADED";
+  }
+});
+</script>
 <script>
 const SUPABASE_URL="https://wppyskvrjdvtmkuefyzd.supabase.co";
 const SUPABASE_KEY="sb_publishable__NedmphJoMzSEEMtvOG2xg_WctDCiOk";
