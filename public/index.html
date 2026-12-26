@@ -732,32 +732,48 @@ function closeResultWindow(){
 
 /* Read the screenshot locally in the browser using Tesseract.js. */
 async function readMatchScreenshot(){
+
  const file=document.getElementById("resultScreenshot").files[0];
  const status=document.getElementById("ocrStatus");
+ const output=document.getElementById("ocrText");
  const button=document.getElementById("readScreenshotButton");
- if(!file){alert("Please choose a match screenshot first.");return;}
- if(!file.type.startsWith("image/")){alert("Please choose an image file.");return;}
- if(!window.Tesseract){alert("The OCR library has not loaded. Please refresh the page and try again.");return;}
+
+ if(!file){
+  alert("Please choose a screenshot first.");
+  return;
+ }
+
+ status.textContent="Checking OCR library...";
+
+ if(!window.Tesseract){
+  status.textContent="ERROR: OCR library has not loaded.";
+  alert("Tesseract has not loaded. Check your internet connection.");
+  return;
+ }
 
  button.disabled=true;
- status.textContent="Reading screenshot... Please wait.";
+
  try{
-  const result=await Tesseract.recognize(file,"eng",{
-   logger:message=>{
-    if(message.status==="recognizing text"){
-     status.textContent="Reading screenshot: "+Math.round((message.progress||0)*100)+"%";
-    }
-   }
-  });
-  const text=result?.data?.text||"";
-  document.getElementById("ocrText").value=text;
-  status.textContent=text.trim()?"Screenshot read. Check the text and enter the official legs below.":"No readable text was found. You can still enter the legs manually.";
+  status.textContent="Starting OCR...";
+
+  const result=await window.Tesseract.recognize(file,"eng");
+
+  output.value=result.data.text || "No text found.";
+
+  status.textContent="OCR COMPLETE. Check the text above.";
+
  }catch(error){
-  console.error("Screenshot OCR error:",error);
-  status.textContent="Could not read the screenshot. You can still enter the legs manually.";
+
+  console.error(error);
+  status.textContent="OCR ERROR: "+error.message;
+  alert("OCR error: "+error.message);
+
  }finally{
+
   button.disabled=false;
+
  }
+
 }
 
 /* Upload evidence and create a pending result submission. */
