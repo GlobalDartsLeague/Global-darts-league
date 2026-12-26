@@ -363,12 +363,58 @@ async function displayDivisions(){
    <p>Season ${escapeAdminText(d.season)}</p>
   `;
 
-  const viewButton=document.createElement("button");
+  const playerList=document.createElement("div");
+playerList.style.marginTop="12px";
+playerList.style.padding="10px";
+playerList.style.background="rgba(0,0,0,0.25)";
+playerList.style.borderRadius="8px";
+playerList.style.display="none";
+
+viewButton.onclick=async()=>{
+ if(playerList.style.display==="block"){
+  playerList.style.display="none";
   viewButton.textContent="VIEW PLAYERS";
-  viewButton.onclick=()=>{
-   alert("Player list for "+d.name+" will be displayed here.");
-  };
-  card.appendChild(viewButton);
+  return;
+ }
+
+ viewButton.disabled=true;
+ viewButton.textContent="LOADING PLAYERS...";
+
+ const {data,error}=await client.rpc(
+  "get_division_players",
+  {p_division_id:d.id}
+ );
+
+ viewButton.disabled=false;
+
+ if(error){
+  alert("Could not load players: "+error.message);
+  viewButton.textContent="VIEW PLAYERS";
+  return;
+ }
+
+ playerList.innerHTML="";
+
+ if(!data || data.length===0){
+  playerList.textContent="No approved players yet.";
+ }else{
+  const heading=document.createElement("strong");
+  heading.textContent="APPROVED PLAYERS";
+  playerList.appendChild(heading);
+
+  data.forEach(player=>{
+   const name=document.createElement("p");
+   name.textContent="🎯 "+(player.display_name||"Player");
+   playerList.appendChild(name);
+  });
+ }
+
+ playerList.style.display="block";
+ viewButton.textContent="HIDE PLAYERS";
+};
+
+card.appendChild(viewButton);
+card.appendChild(playerList);
 
   if(session){
    const b=document.createElement("button");
