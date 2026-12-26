@@ -749,6 +749,7 @@ function closeResultWindow(){
 }
 
 /* Read the screenshot locally in the browser using Tesseract.js. */
+</script>
 async function readMatchScreenshot(){
 
  const file=document.getElementById("resultScreenshot").files[0];
@@ -792,6 +793,7 @@ async function readMatchScreenshot(){
  }
 }
 window.readMatchScreenshot = readMatchScreenshot;
+</script>
  
 /* Upload evidence and create a pending result submission. */
 async function submitMatchResult(){
