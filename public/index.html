@@ -303,15 +303,36 @@ READ SCREENSHOT
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script>
-window.addEventListener("load", function() {
-  const status = document.getElementById("ocrStatus");
 
-  if (window.Tesseract) {
-    status.textContent = "OCR ENGINE READY";
-  } else {
-    status.textContent = "OCR ENGINE NOT LOADED";
-  }
+window.addEventListener("load", function() {
+
+ const status=document.getElementById("ocrStatus");
+
+ if(!window.Tesseract){
+  status.textContent="ERROR: TESSERACT NOT LOADED";
+  return;
+ }
+
+ status.textContent="OCR LIBRARY LOADED. Testing engine...";
+
+ window.Tesseract.createWorker("eng")
+ .then(async worker=>{
+
+  status.textContent="OCR ENGINE WORKING";
+
+  await worker.terminate();
+
+ })
+ .catch(error=>{
+
+  console.error("TESSERACT TEST:",error);
+
+  status.textContent="OCR ENGINE ERROR: "+error.message;
+
+ });
+
 });
+
 </script>
 <script>
 const SUPABASE_URL="https://wppyskvrjdvtmkuefyzd.supabase.co";
