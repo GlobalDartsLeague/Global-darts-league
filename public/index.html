@@ -1534,44 +1534,54 @@ client.auth.onAuthStateChange(()=>{
  }
  showPage(location.hash.slice(1)||"home",false);
 })();
-</script>
 
-<script>
-async function readMatchScreenshot() {
-  const fileInput = document.getElementById("matchScreenshot");
+window.readMatchScreenshot = async function () {
+  const fileInput = document.getElementById("resultScreenshot");
   const output = document.getElementById("ocrText");
+  const status = document.getElementById("ocrStatus");
   const button = document.getElementById("readScreenshotButton");
 
-  if (!fileInput.files.length) {
-    alert("Please upload your match screenshot first.");
+  if (!fileInput || !output || !status) {
+    alert("Screenshot reader elements could not be found.");
     return;
   }
 
-  button.disabled = true;
-  button.textContent = "READING SCREENSHOT...";
+  if (!fileInput.files || !fileInput.files.length) {
+    status.textContent = "Please upload a screenshot first.";
+    return;
+  }
 
   try {
-    output.value = "Reading screenshot, please wait...";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "READING SCREENSHOT...";
+    }
 
-    const result = await Tesseract.recognize(
+    status.textContent = "Reading screenshot...";
+
+    const result = await window.Tesseract.recognize(
       fileInput.files[0],
       "eng"
     );
 
     output.value = result.data.text.trim();
 
-    if (!output.value) {
-      output.value = "No readable text found. Please try another screenshot.";
-    }
+    status.textContent = output.value
+      ? "Screenshot read successfully!"
+      : "No readable text found. Try another screenshot.";
 
   } catch (error) {
-    console.error(error);
-    output.value = "Could not read screenshot. Please try again.";
-  }
+    console.error("OCR error:", error);
+    status.textContent = "Could not read screenshot. Please try again.";
 
-  button.disabled = false;
-  button.textContent = "READ SCREENSHOT";
-}
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "READ SCREENSHOT";
+    }
+  }
+};
+<script>
  function openResultModal() {
   document.getElementById("resultModal").style.display = "block";
 }
