@@ -771,71 +771,62 @@ function closeResultWindow(){
 
 /* Read the screenshot locally in the browser using Tesseract.js. */
 
+
 async function readMatchScreenshot(){
 
- const file=document.getElementById("resultScreenshot").files[0];
-console.log("SCREENSHOT FILE:",file);
-console.log("SCREENSHOT SIZE:",file ? file.size : "NO FILE");
-console.log("SCREENSHOT TYPE:",file ? file.type : "NO FILE");
+ const fileInput=document.getElementById("resultScreenshot");
  const status=document.getElementById("ocrStatus");
  const output=document.getElementById("ocrText");
  const button=document.getElementById("readScreenshotButton");
 
- if(!file){
-  alert("Please choose a screenshot first.");
-  return;
- }
-
- if(!output || !status || !button){
-  alert("OCR display elements are missing.");
-  return;
- }
-
- if(!window.Tesseract){
-  status.textContent="ERROR: Tesseract has not loaded.";
-  return;
- }
-
- button.disabled=true;
- output.value="Reading screenshot...";
-
  try{
 
-  status.textContent="OCR STARTED...";
+  status.textContent="STEP 1: Checking screenshot...";
 
-  const result=await window.Tesseract.recognize(
-   file,
-   "eng",
-   {
-    logger: function(message){
-     if(message.status){
-      status.textContent=
-       "OCR: "+message.status+
-       (message.progress!==undefined
-        ? " "+Math.round(message.progress*100)+"%"
-        : "");
-     }
-    }
-   }
-  );
+  if(!fileInput || !fileInput.files.length){
+   status.textContent="ERROR: No screenshot selected.";
+   return;
+  }
 
-  const text=result.data.text.trim();
+  const file=fileInput.files[0];
 
-  output.value=text || "No text could be recognised.";
+  status.textContent="STEP 2: Screenshot found ("+
+   Math.round(file.size/1024)+" KB).";
 
-  status.textContent="OCR COMPLETE. Check the text above.";
+  if(!window.Tesseract){
+   throw new Error("Tesseract library missing.");
+  }
+
+  button.disabled=true;
+  output.value="Starting screenshot recognition...";
+
+  status.textContent="STEP 3: Starting OCR worker...";
+
+  const worker=await window.Tesseract.createWorker("eng");
+
+  status.textContent="STEP 4: Reading screenshot...";
+
+  const result=await worker.recognize(file);
+
+  await worker.terminate();
+
+  const recognisedText=result.data.text.trim();
+
+  output.value=recognisedText || "NO TEXT RECOGNISED";
+
+  status.textContent="STEP 5: OCR COMPLETE.";
 
  }catch(error){
 
-  console.error("OCR ERROR:",error);
+  console.error("GDL OCR ERROR:",error);
 
-  status.textContent="OCR ERROR: "+error.message;
+  status.textContent="OCR FAILED: "+error.message;
 
-  output.value="OCR failed. Please try again.";
+  output.value="ERROR: "+error.message;
 
  }finally{
 
-  button.disabled=false;
+  if(button) button.disabled=false;
 
  }
 
