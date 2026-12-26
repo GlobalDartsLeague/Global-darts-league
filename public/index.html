@@ -1459,5 +1459,44 @@ client.auth.onAuthStateChange(()=>{
  showPage(location.hash.slice(1)||"home",false);
 })();
 </script>
+ <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+async function readMatchScreenshot() {
+  const fileInput = document.getElementById("matchScreenshot");
+  const output = document.getElementById("ocrText");
+  const button = document.getElementById("readScreenshotButton");
+
+  if (!fileInput.files.length) {
+    alert("Please upload your match screenshot first.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "READING SCREENSHOT...";
+
+  try {
+    output.value = "Reading screenshot, please wait...";
+
+    const result = await Tesseract.recognize(
+      fileInput.files[0],
+      "eng"
+    );
+
+    output.value = result.data.text.trim();
+
+    if (!output.value) {
+      output.value = "No readable text found. Please try another screenshot.";
+    }
+
+  } catch (error) {
+    console.error(error);
+    output.value = "Could not read screenshot. Please try again.";
+  }
+
+  button.disabled = false;
+  button.textContent = "READ SCREENSHOT";
+}
+</script>
 </body>
 </html>
