@@ -770,17 +770,16 @@ function closeResultWindow(){
 }
 
 /* Read the screenshot locally in the browser using Tesseract.js. */
-
-
 async function readMatchScreenshot(){
 
+alert("NEW OCR FUNCTION STARTED");
+ 
  const fileInput=document.getElementById("resultScreenshot");
  const status=document.getElementById("ocrStatus");
  const output=document.getElementById("ocrText");
  const button=document.getElementById("readScreenshotButton");
 
  try{
-
   status.textContent="STEP 1: Checking screenshot...";
 
   if(!fileInput || !fileInput.files.length){
