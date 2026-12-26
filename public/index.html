@@ -789,11 +789,10 @@ async function readMatchScreenshot(){
  }finally{
 
   button.disabled=false;
-
  }
-
 }
-
+window.readMatchScreenshot = readMatchScreenshot;
+ 
 /* Upload evidence and create a pending result submission. */
 async function submitMatchResult(){
  if(!currentUser||!activeResultMatch){
