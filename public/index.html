@@ -255,20 +255,28 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2>SUBMIT MATCH RESULT 🎯</h2>
 <p id="ocrStatus">Upload a screenshot of your Dartscounter or Scolia match result.</p>
 
-<label for="resultScreenshot">Match screenshot</label>
-<input id="resultScreenshot" type="file" accept="image/*">
-<label for="matchScreenshot">UPLOAD MATCH SCREENSHOT</label>
+<label for="resultScreenshot">UPLOAD MATCH SCREENSHOT</label>
 <input
  type="file"
- id="matchScreenshot"
+ id="resultScreenshot"
  accept="image/*"
  capture="environment"
  required
 >
-<button type="button" id="readScreenshotButton" onclick="readMatchScreenshot()">READ SCREENSHOT</button>
 
-<label for="ocrText">OCR text — check what has been read</label>
-<textarea id="ocrText" rows="6" placeholder="The text read from your screenshot will appear here."></textarea>
+<button
+ type="button"
+ id="readScreenshotButton"
+ onclick="readMatchScreenshot()">
+ READ SCREENSHOT
+</button>
+
+<label for="ocrText">OCR TEXT – CHECK WHAT HAS BEEN READ</label>
+<textarea
+ id="ocrText"
+ rows="6"
+ placeholder="The text read from your screenshot will appear here."
+></textarea>
 
 <p>Check the screenshot and confirm the official legs won below. OCR can make mistakes.</p>
 
