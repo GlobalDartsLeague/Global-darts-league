@@ -746,7 +746,8 @@ async function getDivisionLeague(divisionId){
  }
  return {matches:matches||[],standings:standings||[],names,submissions};
 }
-/* Open the result window for a fixture participant. */
+
+ /* Open the result window for a fixture participant. */
 function openResultWindow(match,divisionId,platform){
  if(!currentUser){
   alert("Please log in before submitting a match result.");
@@ -789,7 +790,8 @@ function openResultWindow(match,divisionId,platform){
  document.getElementById("submitResultButton").disabled=false;
  document.getElementById("resultModal").style.display="block";
 }
-function closeResultWindow(){
+
+ function closeResultWindow(){
  document.getElementById("resultModal").style.display="none";
  activeResultMatch=null;
  activeResultSubmission=null;
