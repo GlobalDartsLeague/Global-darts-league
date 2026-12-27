@@ -737,24 +737,43 @@ async function getDivisionLeague(divisionId){
 }
 /* Open the result window for a fixture participant. */
 function openResultWindow(match,divisionId,platform){
- if(!currentUser){alert("Please log in before submitting a match result.");return;}
- if(match.status==="completed"){alert("This match has already been completed.");return;}
+ if(!currentUser){
+  alert("Please log in before submitting a match result.");
+  return;
+ }
+ if(match.status==="completed"){
+  alert("This match has already been completed.");
+  return;
+ }
  if(![match.home_player,match.away_player].includes(currentUser.id)){
   alert("Only the two players in this fixture can submit its result.");
   return;
  }
+
  const normalPlatform=String(platform||"").toLowerCase();
+
  if(!["dartscounter","scolia"].includes(normalPlatform)){
   alert("The platform for this division could not be identified.");
   return;
  }
- activeResultMatch={...match,division_id:divisionId,platform:normalPlatform};
+
+ activeResultMatch={
+  ...match,
+  division_id:divisionId,
+  platform:normalPlatform
+ };
+
  activeResultSubmission=null;
+
  document.getElementById("resultScreenshot").value="";
+ document.getElementById("statsScreenshot").value="";
  document.getElementById("ocrText").value="";
  document.getElementById("resultHomeLegs").value="";
  document.getElementById("resultAwayLegs").value="";
- document.getElementById("ocrStatus").textContent="Upload a screenshot of your "+(normalPlatform==="scolia"?"Scolia":"Dartscounter")+" match result.";
+
+ document.getElementById("ocrStatus").textContent=
+  "Upload both "+(normalPlatform==="scolia"?"Scolia":"Dartscounter")+" screenshots.";
+
  document.getElementById("readScreenshotButton").disabled=false;
  document.getElementById("submitResultButton").disabled=false;
  document.getElementById("resultModal").style.display="block";
