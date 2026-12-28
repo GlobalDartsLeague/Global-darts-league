@@ -1704,6 +1704,7 @@ client.auth.onAuthStateChange(()=>{
  showPage(location.hash.slice(1)||"home",false);
 })();
 
+
 window.readMatchScreenshot = async function () {
  const matchFile=document.getElementById("resultScreenshot").files[0];
  const statsFile=document.getElementById("statsScreenshot").files[0];
@@ -1717,17 +1718,19 @@ window.readMatchScreenshot = async function () {
   return;
  }
 
- if(!window.Tesseract||!window.Tesseract.recognize){
-  status.textContent="OCR engine not found. Please refresh the page.";
+ if(!window.Tesseract||!window.Tesseract.createWorker){
+  status.textContent="Tesseract version 5 could not be loaded.";
   return;
  }
 
  button.disabled=true;
- button.textContent="IMPROVING SCREENSHOTS...";
+ button.textContent="PREPARING OCR...";
  preview.innerHTML="";
  output.value="";
 
- function prepareImage(file){
+ let worker=null;
+
+ function prepareImage(file,mode){
   return new Promise((resolve,reject)=>{
    const image=new Image();
    const url=URL.createObjectURL(file);
@@ -1748,11 +1751,22 @@ window.readMatchScreenshot = async function () {
      const data=pixels.data;
 
      for(let i=0;i<data.length;i+=4){
-      const grey=(data[i]*0.299)+(data[i+1]*0.587)+(data[i+2]*0.114);
-      const contrast=Math.max(0,Math.min(255,(grey-128)*1.35+128));
-      data[i]=contrast;
-      data[i+1]=contrast;
-      data[i+2]=contrast;
+      let grey=
+       data[i]*0.299+
+       data[i+1]*0.587+
+       data[i+2]*0.114;
+
+      if(mode==="invert") grey=255-grey;
+
+      if(mode==="threshold"){
+       grey=grey>145?255:0;
+      }else{
+       grey=Math.max(0,Math.min(255,(grey-128)*1.5+128));
+      }
+
+      data[i]=grey;
+      data[i+1]=grey;
+      data[i+2]=grey;
      }
 
      ctx.putImageData(pixels,0,0);
@@ -1766,85 +1780,129 @@ window.readMatchScreenshot = async function () {
 
    image.onerror=()=>{
     URL.revokeObjectURL(url);
-    reject(new Error("Could not prepare an uploaded screenshot."));
+    reject(new Error("Could not load screenshot."));
    };
 
    image.src=url;
   });
  }
 
- function escapeReportText(value){
-  return String(value||"").replace(/[&<>"']/g,function(char){
-   return {
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-   }[char];
+ function escapeText(value){
+  return String(value||"").replace(/[&<>"']/g,char=>({
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  }[char]));
+ }
+
+ async function readWithMode(canvas,mode){
+  await worker.setParameters({
+   tessedit_pageseg_mode:mode,
+   preserve_interword_spaces:"1"
   });
+
+  const result=await worker.recognize(canvas);
+
+  return {
+   text:(result.data.text||"").trim(),
+   confidence:Number(result.data.confidence||0)
+  };
+ }
+
+ async function readBest(file){
+  const modes=[
+   {name:"INVERTED SCREEN TEXT",image:"invert",psm:"11"},
+   {name:"NORMAL SCREEN TEXT",image:"normal",psm:"11"},
+   {name:"DOCUMENT TEXT",image:"normal",psm:"6"},
+   {name:"HIGH CONTRAST TEXT",image:"threshold",psm:"11"}
+  ];
+
+  let best=null;
+
+  for(let i=0;i<modes.length;i++){
+   const setting=modes[i];
+
+   status.textContent=
+    "OCR reading "+setting.name+" ("+(i+1)+"/4)...";
+
+   const canvas=await prepareImage(file,setting.image);
+   const result=await readWithMode(canvas,setting.psm);
+
+   if(!best||result.confidence>best.confidence){
+    best={
+     text:result.text,
+     confidence:result.confidence,
+     mode:setting.name
+    };
+   }
+  }
+
+  return best;
  }
 
  try{
-  status.textContent="Improving match details screenshot...";
-  const matchImage=await prepareImage(matchFile);
+  status.textContent="Starting Tesseract 5...";
 
-  status.textContent="Reading match details...";
-  const matchResult=await window.Tesseract.recognize(matchImage,"eng");
+  worker=await window.Tesseract.createWorker("eng");
 
-  status.textContent="Improving scoring statistics screenshot...";
-  const statsImage=await prepareImage(statsFile);
+  status.textContent="Reading match details screenshot...";
+  const matchResult=await readBest(matchFile);
 
-  status.textContent="Reading scoring statistics...";
-  const statsResult=await window.Tesseract.recognize(statsImage,"eng");
+  status.textContent="Reading scoring statistics screenshot...";
+  const statsResult=await readBest(statsFile);
 
-  const matchText=(matchResult.data.text||"").trim();
-  const statsText=(statsResult.data.text||"").trim();
-
-  if(!matchText&&!statsText){
-   throw new Error("No readable text was found in either screenshot.");
+  if(!matchResult.text&&!statsResult.text){
+   throw new Error("No readable text found.");
   }
 
   output.value=
-   "MATCH DETAILS SCREENSHOT\n\n"+
-   matchText+
-   "\n\nSCORING STATISTICS SCREENSHOT\n\n"+
-   statsText;
+   "MATCH DETAILS SCREENSHOT\n"+
+   "Recognition mode: "+matchResult.mode+
+   " | Confidence: "+matchResult.confidence.toFixed(1)+"%\n\n"+
+   matchResult.text+
+   "\n\nSCORING STATISTICS SCREENSHOT\n"+
+   "Recognition mode: "+statsResult.mode+
+   " | Confidence: "+statsResult.confidence.toFixed(1)+"%\n\n"+
+   statsResult.text;
 
   preview.innerHTML=`
    <div class="ocr-report">
     <h3>🎯 MATCH DETAILS</h3>
-    <table>
-     <tr><th>Information</th><th>Screenshot reading</th></tr>
-     <tr>
-      <td>Match format and result</td>
-      <td>Please check the recognised details below.</td>
-     </tr>
-    </table>
-    <pre>${escapeReportText(matchText||"No text recognised.")}</pre>
-    <p class="ocr-report-note">
-     Check the player names, legs, averages and checkout figures
-     against the original match screenshot before submitting.
-    </p>
+    <p>Best reading: ${escapeText(matchResult.mode)}</p>
+    <p>OCR confidence: ${matchResult.confidence.toFixed(1)}%</p>
+    <pre>${escapeText(matchResult.text||"No text recognised.")}</pre>
    </div>
 
    <div class="ocr-report">
     <h3>📊 SCORING STATISTICS</h3>
-    <pre>${escapeReportText(statsText||"No statistics recognised.")}</pre>
-    <p class="ocr-report-note">
-     Check each scoring figure against the original statistics
-     screenshot. Scoring bands such as 100+ and 80+ are
-     separate thresholds and should not be added together.
-    </p>
+    <p>Best reading: ${escapeText(statsResult.mode)}</p>
+    <p>OCR confidence: ${statsResult.confidence.toFixed(1)}%</p>
+    <pre>${escapeText(statsResult.text||"No text recognised.")}</pre>
    </div>
+
+   <p class="ocr-report-note">
+    OCR readings must be checked against the original screenshots.
+    Do not submit incorrect figures as official results.
+   </p>
   `;
 
-  status.textContent="Both screenshots have been read. Check the report and enter the match legs below.";
+  status.textContent=
+   "Both screenshots processed. Please check the readings.";
 
  }catch(error){
   console.error("OCR error:",error);
-  status.textContent="Could not read the screenshots: "+error.message;
+  status.textContent="OCR error: "+error.message;
  }finally{
+  if(worker){
+   try{
+    await worker.terminate();
+   }catch(error){
+    console.error("OCR worker shutdown error:",error);
+   }
+  }
+
   button.disabled=false;
   button.textContent="READ BOTH SCREENSHOTS";
  }
