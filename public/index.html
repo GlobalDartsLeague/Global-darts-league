@@ -1719,63 +1719,25 @@ window.readMatchScreenshot = async function () {
  }
 
  if(!window.Tesseract||!window.Tesseract.createWorker){
-  status.textContent="Tesseract version 5 could not be loaded.";
+  status.textContent="Tesseract 5 could not be loaded.";
   return;
  }
 
  button.disabled=true;
- button.textContent="PREPARING OCR...";
+ button.textContent="ANALYSING SCREENSHOTS...";
  preview.innerHTML="";
  output.value="";
 
  let worker=null;
 
- function prepareImage(file,mode){
+ function loadImage(file){
   return new Promise((resolve,reject)=>{
    const image=new Image();
    const url=URL.createObjectURL(file);
 
    image.onload=()=>{
-    try{
-     const scale=3;
-     const canvas=document.createElement("canvas");
-     canvas.width=image.naturalWidth*scale;
-     canvas.height=image.naturalHeight*scale;
-
-     const ctx=canvas.getContext("2d");
-     ctx.imageSmoothingEnabled=true;
-     ctx.imageSmoothingQuality="high";
-     ctx.drawImage(image,0,0,canvas.width,canvas.height);
-
-     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-     const data=pixels.data;
-
-     for(let i=0;i<data.length;i+=4){
-      let grey=
-       data[i]*0.299+
-       data[i+1]*0.587+
-       data[i+2]*0.114;
-
-      if(mode==="invert") grey=255-grey;
-
-      if(mode==="threshold"){
-       grey=grey>145?255:0;
-      }else{
-       grey=Math.max(0,Math.min(255,(grey-128)*1.5+128));
-      }
-
-      data[i]=grey;
-      data[i+1]=grey;
-      data[i+2]=grey;
-     }
-
-     ctx.putImageData(pixels,0,0);
-     URL.revokeObjectURL(url);
-     resolve(canvas);
-    }catch(error){
-     URL.revokeObjectURL(url);
-     reject(error);
-    }
+    URL.revokeObjectURL(url);
+    resolve(image);
    };
 
    image.onerror=()=>{
@@ -1785,6 +1747,58 @@ window.readMatchScreenshot = async function () {
 
    image.src=url;
   });
+ }
+
+ function makeCanvas(image,scale=3){
+  const canvas=document.createElement("canvas");
+  canvas.width=image.naturalWidth*scale;
+  canvas.height=image.naturalHeight*scale;
+
+  const ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const data=pixels.data;
+
+  for(let i=0;i<data.length;i+=4){
+   const grey=data[i]*.299+data[i+1]*.587+data[i+2]*.114;
+   const value=Math.max(0,Math.min(255,(grey-128)*1.5+128));
+   data[i]=value;
+   data[i+1]=value;
+   data[i+2]=value;
+  }
+
+  ctx.putImageData(pixels,0,0);
+  return canvas;
+ }
+
+ function cropRow(image,centreY){
+  const sourceWidth=image.naturalWidth;
+  const sourceHeight=image.naturalHeight;
+
+  const rowHeight=Math.max(35,sourceHeight*.052);
+  const top=Math.max(0,centreY-rowHeight/2);
+  const bottom=Math.min(sourceHeight,centreY+rowHeight/2);
+
+  const canvas=document.createElement("canvas");
+  const scale=4;
+
+  canvas.width=sourceWidth*scale;
+  canvas.height=(bottom-top)*scale;
+
+  const ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+
+  ctx.drawImage(
+   image,
+   0,top,sourceWidth,bottom-top,
+   0,0,canvas.width,canvas.height
+  );
+
+  return canvas;
  }
 
  function escapeText(value){
@@ -1797,109 +1811,156 @@ window.readMatchScreenshot = async function () {
   }[char]));
  }
 
- async function readWithMode(canvas,mode){
+ async function recognise(canvas,psm){
   await worker.setParameters({
-   tessedit_pageseg_mode:mode,
+   tessedit_pageseg_mode:psm,
    preserve_interword_spaces:"1"
   });
 
-  const result=await worker.recognize(canvas);
-
-  return {
-   text:(result.data.text||"").trim(),
-   confidence:Number(result.data.confidence||0)
-  };
+  return await worker.recognize(canvas);
  }
 
- async function readBest(file){
-  const modes=[
-   {name:"INVERTED SCREEN TEXT",image:"invert",psm:"11"},
-   {name:"NORMAL SCREEN TEXT",image:"normal",psm:"11"},
-   {name:"DOCUMENT TEXT",image:"normal",psm:"6"},
-   {name:"HIGH CONTRAST TEXT",image:"threshold",psm:"11"}
-  ];
+ function findScoreLabels(words){
+  const labels=["180","160+","140+","120+","100+","80+","60+","40+"];
 
-  let best=null;
+  const found=[];
 
-  for(let i=0;i<modes.length;i++){
-   const setting=modes[i];
+  for(const label of labels){
+   const word=words.find(w=>{
+    const value=String(w.text||"")
+     .replace(/[^0-9+]/g,"");
 
-   status.textContent=
-    "OCR reading "+setting.name+" ("+(i+1)+"/4)...";
+    return value===label;
+   });
 
-   const canvas=await prepareImage(file,setting.image);
-   const result=await readWithMode(canvas,setting.psm);
-
-   if(!best||result.confidence>best.confidence){
-    best={
-     text:result.text,
-     confidence:result.confidence,
-     mode:setting.name
-    };
+   if(word){
+    found.push({
+     label:label,
+     y:(word.bbox.y0+word.bbox.y1)/2
+    });
    }
   }
 
-  return best;
+  return found.sort((a,b)=>a.y-b.y);
+ }
+
+ function extractNumbers(text,label){
+  let cleaned=String(text||"")
+   .replace(new RegExp(label.replace("+","\\+") ,"g")," ");
+
+  const matches=cleaned.match(/\b\d{1,3}\b/g)||[];
+
+  return matches.filter(value=>{
+   return Number(value)<=180;
+  });
+ }
+
+ function buildTable(rows){
+  return rows.map(row=>`
+   <tr>
+    <td>${escapeText(row.label)}</td>
+    <td>${escapeText(row.left)}</td>
+    <td>${escapeText(row.right)}</td>
+   </tr>
+  `).join("");
  }
 
  try{
-  status.textContent="Starting Tesseract 5...";
-
+  status.textContent="Starting OCR engine...";
   worker=await window.Tesseract.createWorker("eng");
 
-  status.textContent="Reading match details screenshot...";
-  const matchResult=await readBest(matchFile);
+  const matchImage=await loadImage(matchFile);
+  const statsImage=await loadImage(statsFile);
 
-  status.textContent="Reading scoring statistics screenshot...";
-  const statsResult=await readBest(statsFile);
+  status.textContent="Reading match details...";
+  const matchCanvas=makeCanvas(matchImage,3);
 
-  if(!matchResult.text&&!statsResult.text){
-   throw new Error("No readable text found.");
+  const matchResult=await recognise(matchCanvas,"11");
+  const matchText=(matchResult.data.text||"").trim();
+
+  status.textContent="Locating scoring statistics rows...";
+  const statsCanvas=makeCanvas(statsImage,3);
+
+  const statsResult=await recognise(statsCanvas,"11");
+  const statsText=(statsResult.data.text||"").trim();
+
+  const labels=findScoreLabels(statsResult.data.words||[]);
+
+  const scoreRows=[];
+  const rowTexts=[];
+
+  for(const item of labels){
+   status.textContent="Reading "+item.label+" scoring row...";
+
+   const rowCanvas=cropRow(statsImage,item.y);
+   const rowResult=await recognise(rowCanvas,"7");
+
+   const rowText=(rowResult.data.text||"").trim();
+   rowTexts.push(item.label+": "+rowText);
+
+   const numbers=extractNumbers(rowText,item.label);
+
+   scoreRows.push({
+    label:item.label,
+    left:numbers.length===2?numbers[0]:"CHECK",
+    right:numbers.length===2?numbers[1]:"CHECK",
+    raw:rowText
+   });
   }
 
+  const completeRows=scoreRows.length===8;
+
   output.value=
-   "MATCH DETAILS SCREENSHOT\n"+
-   "Recognition mode: "+matchResult.mode+
-   " | Confidence: "+matchResult.confidence.toFixed(1)+"%\n\n"+
-   matchResult.text+
-   "\n\nSCORING STATISTICS SCREENSHOT\n"+
-   "Recognition mode: "+statsResult.mode+
-   " | Confidence: "+statsResult.confidence.toFixed(1)+"%\n\n"+
-   statsResult.text;
+   "MATCH DETAILS SCREENSHOT\n\n"+
+   matchText+
+   "\n\nSCORING STATISTICS SCREENSHOT\n\n"+
+   statsText+
+   "\n\nINDIVIDUAL SCORING ROW READINGS\n\n"+
+   (rowTexts.join("\n")||"No scoring rows located.");
 
   preview.innerHTML=`
    <div class="ocr-report">
     <h3>🎯 MATCH DETAILS</h3>
-    <p>Best reading: ${escapeText(matchResult.mode)}</p>
-    <p>OCR confidence: ${matchResult.confidence.toFixed(1)}%</p>
-    <pre>${escapeText(matchResult.text||"No text recognised.")}</pre>
+    <pre>${escapeText(matchText||"No text recognised.")}</pre>
+    <p class="ocr-report-note">
+     Check the match score, names and all match statistics
+     against the original screenshot.
+    </p>
    </div>
 
    <div class="ocr-report">
     <h3>📊 SCORING STATISTICS</h3>
-    <p>Best reading: ${escapeText(statsResult.mode)}</p>
-    <p>OCR confidence: ${statsResult.confidence.toFixed(1)}%</p>
-    <pre>${escapeText(statsResult.text||"No text recognised.")}</pre>
-   </div>
+    <table>
+     <tr>
+      <th>Scoring band</th>
+      <th>Player 1</th>
+      <th>Player 2</th>
+     </tr>
+     ${buildTable(scoreRows)}
+    </table>
 
-   <p class="ocr-report-note">
-    OCR readings must be checked against the original screenshots.
-    Do not submit incorrect figures as official results.
-   </p>
+    <p class="ocr-report-note">
+     ${completeRows
+      ?"All eight scoring labels were located."
+      :"Some scoring labels could not be located."}
+     CHECK means the row did not produce exactly two
+     readable numbers. Please verify before submitting.
+    </p>
+   </div>
   `;
 
   status.textContent=
-   "Both screenshots processed. Please check the readings.";
+   "OCR finished. Check all figures before submitting.";
 
  }catch(error){
-  console.error("OCR error:",error);
+  console.error("GDL OCR error:",error);
   status.textContent="OCR error: "+error.message;
  }finally{
   if(worker){
    try{
     await worker.terminate();
    }catch(error){
-    console.error("OCR worker shutdown error:",error);
+    console.error(error);
    }
   }
 
@@ -1907,6 +1968,7 @@ window.readMatchScreenshot = async function () {
   button.textContent="READ BOTH SCREENSHOTS";
  }
 };
+
  
  function openResultModal() {
   document.getElementById("resultModal").style.display = "block";
