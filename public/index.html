@@ -1123,9 +1123,24 @@ function fixtureMarkup(match,divisionId,names,submissions=[],platform=""){
 
   submissionHtml=`<div class="match-actions"><p class="result-status">${statusText}</p>`;
 
-  if(isParticipant||canManageDivision(divisionId)){
-   submissionHtml+=`<button type="button" onclick="viewResultEvidence('${escapeAdminText(active.evidence_path)}')">VIEW SCREENSHOT</button>`;
-  }
+  
+if(isParticipant||canManageDivision(divisionId)){
+   const statsPath=active.extracted_result?.stats_screenshot_path;
+
+   submissionHtml+=`
+    <button type="button"
+     onclick="viewResultEvidence('${escapeAdminText(active.evidence_path)}')">
+     VIEW MATCH DETAILS SCREENSHOT
+    </button>`;
+
+   if(statsPath){
+    submissionHtml+=`
+     <button type="button"
+      onclick="viewResultEvidence('${escapeAdminText(statsPath)}')">
+      VIEW SCORING STATISTICS SCREENSHOT
+     </button>`;
+   }
+}
 
   if(active.status==="awaiting_opponent"&&currentUser?.id===active.opponent_id){
    submissionHtml+=`<p>Check the screenshot and submitted result.</p>
