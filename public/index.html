@@ -1568,50 +1568,44 @@ client.auth.onAuthStateChange(()=>{
 })();
 
 window.readMatchScreenshot = async function () {
-  const fileInput = document.getElementById("resultScreenshot");
-  const output = document.getElementById("ocrText");
-  const status = document.getElementById("ocrStatus");
-  const button = document.getElementById("readScreenshotButton");
+ const matchFile = document.getElementById("resultScreenshot").files[0];
+ const statsFile = document.getElementById("statsScreenshot").files[0];
+ const output = document.getElementById("ocrText");
+ const status = document.getElementById("ocrStatus");
+ const button = document.getElementById("readScreenshotButton");
 
-  if (!fileInput || !output || !status) {
-    alert("Screenshot reader elements could not be found.");
-    return;
-  }
+ if (!matchFile || !statsFile) {
+  status.textContent = "Please upload BOTH screenshots first.";
+  return;
+ }
 
-  if (!fileInput.files || !fileInput.files.length) {
-    status.textContent = "Please upload a screenshot first.";
-    return;
-  }
+ try {
+  button.disabled = true;
+  button.textContent = "READING BOTH SCREENSHOTS...";
+  status.textContent = "Reading match details screenshot...";
 
-  try {
-    if (button) {
-      button.disabled = true;
-      button.textContent = "READING SCREENSHOT...";
-    }
+  const matchResult = await window.Tesseract.recognize(matchFile, "eng");
 
-    status.textContent = "Reading screenshot...";
+  status.textContent = "Reading scoring statistics screenshot...";
 
-    const result = await window.Tesseract.recognize(
-      fileInput.files[0],
-      "eng"
-    );
+  const statsResult = await window.Tesseract.recognize(statsFile, "eng");
 
-    output.value = result.data.text.trim();
+  output.value =
+   "========== MATCH DETAILS SCREENSHOT ==========\n\n" +
+   matchResult.data.text.trim() +
+   "\n\n========== SCORING STATISTICS SCREENSHOT ==========\n\n" +
+   statsResult.data.text.trim();
 
-    status.textContent = output.value
-      ? "Screenshot read successfully!"
-      : "No readable text found. Try another screenshot.";
+  status.textContent = "Both screenshots read successfully! Check the combined text below.";
 
-  } catch (error) {
-    console.error("OCR error:", error);
-    status.textContent = "Could not read screenshot. Please try again.";
+ } catch (error) {
+  console.error("OCR error:", error);
+  status.textContent = "Could not read both screenshots. Please try again.";
 
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = "READ SCREENSHOT";
-    }
-  }
+ } finally {
+  button.disabled = false;
+  button.textContent = "READ BOTH SCREENSHOTS";
+ }
 };
  
  function openResultModal() {
