@@ -862,30 +862,55 @@ alert("NEW OCR FUNCTION STARTED");
 window.readMatchScreenshot=readMatchScreenshot;
 
 /* Upload evidence and create a pending result submission. */
+
 async function submitMatchResult(){
  if(!currentUser||!activeResultMatch){
   alert("Your session or selected fixture is no longer available. Please reopen the fixture.");
   return;
  }
- const file=document.getElementById("resultScreenshot").files[0];
+
+ const matchFile=document.getElementById("resultScreenshot").files[0];
+ const statsFile=document.getElementById("statsScreenshot").files[0];
  const ocrText=document.getElementById("ocrText").value.trim();
  const homeValue=document.getElementById("resultHomeLegs").value.trim();
  const awayValue=document.getElementById("resultAwayLegs").value.trim();
  const button=document.getElementById("submitResultButton");
 
- if(!file){alert("Please upload a screenshot of the match result.");return;}
- if(!file.type.startsWith("image/")){alert("Please select a valid image file.");return;}
- if(homeValue===""||awayValue===""){alert("Please enter both players' legs.");return;}
+ if(!matchFile||!statsFile){
+  alert("Please upload BOTH screenshots.");
+  return;
+ }
+
+ const allowedTypes=["image/jpeg","image/png","image/webp"];
+
+ if(!allowedTypes.includes(matchFile.type)||!allowedTypes.includes(statsFile.type)){
+  alert("Please use JPG, PNG or WEBP screenshots.");
+  return;
+ }
+
+ if(matchFile.size>10*1024*1024||statsFile.size>10*1024*1024){
+  alert("Each screenshot must be 10MB or smaller.");
+  return;
+ }
+
+ if(homeValue===""||awayValue===""){
+  alert("Please enter both players' legs.");
+  return;
+ }
 
  const homeLegs=Number(homeValue);
  const awayLegs=Number(awayValue);
- if(!Number.isInteger(homeLegs)||!Number.isInteger(awayLegs)||homeLegs<0||awayLegs<0||homeLegs>99||awayLegs>99){
+
+ if(!Number.isInteger(homeLegs)||!Number.isInteger(awayLegs)||
+    homeLegs<0||awayLegs<0||homeLegs>99||awayLegs>99){
   alert("Both scores must be whole numbers between 0 and 99.");
   return;
  }
+
  if(homeLegs===awayLegs){
-  if(!confirm("Both players have the same number of legs. Is this definitely the correct match result?"))return;
+  if(!confirm("Both players have the same number of legs. Is this definitely correct?"))return;
  }
+
  if(activeResultMatch.status==="completed"){
   alert("This match has already been completed.");
   closeResultWindow();
@@ -893,70 +918,113 @@ async function submitMatchResult(){
  }
 
  const platform=String(activeResultMatch.platform||"").toLowerCase();
+
  if(!["dartscounter","scolia"].includes(platform)){
   alert("This division's platform is not recognised.");
   return;
  }
+
  const opponentId=activeResultMatch.home_player===currentUser.id
   ?activeResultMatch.away_player
   :activeResultMatch.home_player;
 
- if(!opponentId){alert("The opponent could not be identified for this fixture.");return;}
+ if(!opponentId){
+  alert("The opponent could not be identified.");
+  return;
+ }
 
- if(!confirm("Submit "+homeLegs+" - "+awayLegs+" as the official legs score for your opponent to review?"))return;
+ if(!confirm("Submit "+homeLegs+" - "+awayLegs+" and both screenshots to your opponent?"))return;
 
  button.disabled=true;
- button.textContent="UPLOADING...";
+ button.textContent="UPLOADING BOTH SCREENSHOTS...";
 
- let evidencePath=null;
  try{
-  const extension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-  const uniqueName=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"."+extension;
-  evidencePath=activeResultMatch.id+"/"+currentUser.id+"/"+uniqueName;
+  const makePath=(file)=>{
+   const extension=file.name.split(".").pop().toLowerCase()
+    .replace(/[^a-z0-9]/g,"")||"jpg";
+   const unique=crypto.randomUUID
+    ?crypto.randomUUID()
+    :Date.now()+"-"+Math.random().toString(36).slice(2);
+   return activeResultMatch.id+"/"+currentUser.id+"/"+unique+"."+extension;
+  };
 
-  const {error:uploadError}=await client.storage.from("match-evidence").upload(evidencePath,file,{upsert:false});
-  if(uploadError)throw new Error("Screenshot upload failed: "+uploadError.message);
+  const matchEvidencePath=makePath(matchFile);
+  const statsEvidencePath=makePath(statsFile);
 
-  button.textContent="CREATING SUBMISSION...";
+  const {error:matchUploadError}=await client.storage
+   .from("match-evidence")
+   .upload(matchEvidencePath,matchFile,{upsert:false});
 
-  const {data:submission,error:insertError}=await client.from("match_result_submissions").insert({
-   match_id:activeResultMatch.id,
-   submitted_by:currentUser.id,
-   opponent_id:opponentId,
-   platform:platform,
-   evidence_path:evidencePath,
-   extracted_result:null,
-   confirmed_result:null,
-   status:"awaiting_review"
-  }).select("id").single();
-
-  if(insertError)throw new Error("Could not create the result submission: "+insertError.message);
-
-  activeResultSubmission=submission.id;
-  button.textContent="CONFIRMING RESULT...";
-
-  const {error:confirmError}=await client.rpc("confirm_match_result_submission",{
-   p_submission_id:submission.id,
-   p_extracted_result:{ocr_text:ocrText},
-   p_confirmed_result:{home_legs:homeLegs,away_legs:awayLegs}
-  });
-
-  if(confirmError){
-   throw new Error("The submission was uploaded, but the score confirmation failed: "+confirmError.message);
+  if(matchUploadError){
+   throw new Error("Match screenshot upload failed: "+matchUploadError.message);
   }
 
-  alert("Result submitted successfully. Your opponent can now review it.");
+  button.textContent="UPLOADING STATISTICS SCREENSHOT...";
+
+  const {error:statsUploadError}=await client.storage
+   .from("match-evidence")
+   .upload(statsEvidencePath,statsFile,{upsert:false});
+
+  if(statsUploadError){
+   throw new Error("Statistics screenshot upload failed: "+statsUploadError.message);
+  }
+
+  button.textContent="CREATING RESULT SUBMISSION...";
+
+  const {data:submission,error:insertError}=await client
+   .from("match_result_submissions")
+   .insert({
+    match_id:activeResultMatch.id,
+    submitted_by:currentUser.id,
+    opponent_id:opponentId,
+    platform:platform,
+    evidence_path:matchEvidencePath,
+    extracted_result:null,
+    confirmed_result:null,
+    status:"awaiting_review"
+   })
+   .select("id")
+   .single();
+
+  if(insertError){
+   throw new Error("Could not create the result submission: "+insertError.message);
+  }
+
+  activeResultSubmission=submission.id;
+
+  button.textContent="SAVING BOTH SCREENSHOTS...";
+
+  const extractedData={
+   ocr_text:ocrText,
+   match_screenshot_path:matchEvidencePath,
+   stats_screenshot_path:statsEvidencePath,
+   screenshots_retained:true
+  };
+
+  const {error:confirmError}=await client.rpc(
+   "confirm_match_result_submission",
+   {
+    p_submission_id:submission.id,
+    p_extracted_result:extractedData,
+    p_confirmed_result:{
+     home_legs:homeLegs,
+     away_legs:awayLegs
+    }
+   }
+  );
+
+  if(confirmError){
+   throw new Error("Both screenshots were uploaded, but result confirmation failed: "+confirmError.message);
+  }
+
+  alert("Both screenshots uploaded successfully. Your opponent can now review the result and evidence.");
+
   closeResultWindow();
   await renderLeagueViews();
 
  }catch(error){
   console.error("Result submission error:",error);
   alert(error.message||"Something went wrong while submitting the result.");
-
-  if(evidencePath&&!activeResultSubmission){
-   const {error:cleanupError}=await client.storage.from("match-evidence").remove([evidencePath]);
-   if(cleanupError)console.warn("Evidence cleanup failed:",cleanupError.message);
-  }
  }finally{
   button.disabled=false;
   button.textContent="SUBMIT TO OPPONENT";
