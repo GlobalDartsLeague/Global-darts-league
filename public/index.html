@@ -328,6 +328,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <div class="admin-inner">
 <h2>GDL ADMIN DASHBOARD 🎯</h2>
 <p id="adminWelcome"></p>
+<div id="superAdminList"></div>
 <h3>Division Join Requests</h3>
 <div id="adminRequests">Loading requests...</div>
 <hr class="section-divider">
@@ -863,6 +864,17 @@ async function loadAdminRequests(){
    await loadMyDivisions();
   }
  }));
+}
+
+
+async function loadSuperAdmins(){
+ const area=document.getElementById("superAdminList");
+ if(!area)return;
+ if(!isSuperAdmin){area.innerHTML="";return;}
+ const {data,error}=await client.from("profiles").select("display_name").eq("role","super_admin").order("display_name");
+ if(error){area.innerHTML="<p class=\"small-note\">Could not load super admins: "+escapeAdminText(error.message)+"</p>";return;}
+ const names=(data||[]).map(x=>escapeAdminText(x.display_name||"Player")).join(", ");
+ area.innerHTML=`<div class="admin-card"><h3>Super Admins</h3><p>${names||"None found."}</p><p class="small-note">These accounts have main administrator access across the whole league.</p></div>`;
 }
 
 async function loadAdminAssignments(){
@@ -1892,7 +1904,7 @@ async function refreshApplication(){
   if(currentUser&&(isSuperAdmin||managedDivisionIds.length)){
    await loadAdminRequests();
    await loadAdminDivisions();
-   if(isSuperAdmin)await loadAdminAssignments();
+   if(isSuperAdmin){await loadSuperAdmins();await loadAdminAssignments();}
    else document.getElementById("adminAssignments").textContent="Administrator assignment is controlled by the main administrator.";
   }
  }finally{
