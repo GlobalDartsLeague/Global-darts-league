@@ -644,6 +644,23 @@ async function displayDivisions(){
     b.textContent="ALREADY A MEMBER ✓";
     b.disabled=true;
     card.appendChild(b);
+    const leave=document.createElement("button");
+    leave.textContent="LEAVE DIVISION";
+    leave.onclick=async()=>{
+     if(!confirm("Leave "+d.name+"? You would need to request to join again if you change your mind."))return;
+     leave.disabled=true;
+     leave.textContent="LEAVING...";
+     const {error}=await client.from("division_members").delete().eq("division_id",d.id).eq("user_id",session.user.id);
+     if(error){
+      alert("Could not leave division: "+error.message);
+      leave.disabled=false;
+      leave.textContent="LEAVE DIVISION";
+      return;
+     }
+     alert("You have left "+d.name+".");
+     displayDivisions();
+    };
+    card.appendChild(leave);
    }else if(pendingDivisionIds.has(d.id)){
     b.textContent="REQUEST PENDING";
     b.disabled=true;
