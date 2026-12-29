@@ -486,8 +486,8 @@ function toDateTimeLocalValue(value){
 }
 let divisionsLoaded=false;
 let divisionsLoadingPromise=null;
-async function ensureDivisionsLoaded(){
- if(divisionsLoaded)return;
+async function ensureDivisionsLoaded(force){
+ if(divisionsLoaded&&!force)return;
  if(divisionsLoadingPromise)return divisionsLoadingPromise;
  divisionsLoadingPromise=loadDivisions().finally(()=>{divisionsLoadingPromise=null;});
  return divisionsLoadingPromise;
@@ -924,7 +924,7 @@ async function loadAdminDivisions(){
   const matches=xr.count??0;
   const card=document.createElement("div");
   card.className="admin-card";
-  card.innerHTML=`<h3>${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}</h3><p>Approved players: ${members}</p><p>Fixtures currently created: ${matches}</p><button data-generate="${escapeAdminText(d.id)}" ${matches>0||members<2?"disabled":""}>GENERATE DOUBLE ROUND-ROBIN FIXTURES</button><button data-refresh-division="${escapeAdminText(d.id)}">REFRESH FIXTURES & TABLE</button><p class="small-note">${matches>0?"Fixtures already exist. The generator is locked to prevent duplicates.":members<2?"At least two approved players are required before fixtures can be generated.":"Ready to generate fixtures. This action should only be done once."}</p>`;
+  card.innerHTML=`<h3>${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}</h3><p>Approved players: ${members}</p><p>Fixtures currently created: ${matches}</p><button data-generate="${escapeAdminText(d.id)}" ${matches>0||members<2?"disabled":""}>GENERATE DOUBLE ROUND-ROBIN FIXTURES</button><button data-refresh-division="${escapeAdminText(d.id)}">REFRESH FIXTURES & TABLE</button>${isSuperAdmin?`<button data-delete-division="${escapeAdminText(d.id)}" data-division-name="${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}" style="background:#7a1f1f;color:#fff">DELETE DIVISION</button>`:""}<p class="small-note">${matches>0?"Fixtures already exist. The generator is locked to prevent duplicates.":members<2?"At least two approved players are required before fixtures can be generated.":"Ready to generate fixtures. This action should only be done once."}</p>`;
   area.appendChild(card);
  }
  area.querySelectorAll("button[data-generate]").forEach(b=>b.addEventListener("click",async()=>{
@@ -938,6 +938,18 @@ async function loadAdminDivisions(){
   await renderLeagueViews();
  }));
  area.querySelectorAll("button[data-refresh-division]").forEach(b=>b.addEventListener("click",async()=>{
+  await loadAdminDivisions();
+  await renderLeagueViews();
+ }));
+ area.querySelectorAll("button[data-delete-division]").forEach(b=>b.addEventListener("click",async()=>{
+  const name=b.dataset.divisionName;
+  if(!confirm("Delete "+name+"? This removes the division, its fixtures, results and table. This cannot be undone."))return;
+  if(!confirm("Are you absolutely sure? Tap OK to delete "+name+" for good."))return;
+  b.disabled=true;b.textContent="DELETING...";
+  const {error}=await client.rpc("delete_division",{p_division_id:b.dataset.deleteDivision});
+  if(error){alert("Could not delete division: "+error.message);b.disabled=false;b.textContent="DELETE DIVISION";return;}
+  alert(name+" has been deleted.");
+  await ensureDivisionsLoaded(true);
   await loadAdminDivisions();
   await renderLeagueViews();
  }));
