@@ -160,12 +160,25 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
  nav::-webkit-scrollbar{display:none}
  nav a{flex:0 0 auto;white-space:nowrap}
 }
+
+.results-ticker{display:none;background:rgba(10,15,28,.92);border-top:2px solid #e5b638;border-bottom:2px solid #e5b638;overflow:hidden;white-space:nowrap}
+.results-ticker div{display:inline-block;padding:9px 0;animation:tickerScroll 30s linear infinite;font-size:15px;color:#fff}
+.results-ticker b{color:#e5b638}
+@keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.spots-left{color:#ffd75e;font-weight:bold}
+.spots-bar{height:8px;background:#26335a;border-radius:6px;margin:8px 0;overflow:hidden}
+.spots-bar i{display:block;height:100%;background:linear-gradient(90deg,#e5b638,#ffd75e)}
+.potm-spotlight{border:2px solid #e5b638;border-radius:16px;padding:18px;text-align:center;background:radial-gradient(circle at 50% 0,#2a3a68,#101830 70%);margin:14px 0}
+.potm-spotlight .potm-name{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:3px;color:#ffd75e}
+.potm-stats{display:flex;justify-content:space-around;margin-top:10px}
+.potm-stats b{display:block;font-size:20px;color:#e5b638}
+.club-row{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #26335a;color:#ddd}
 </style>
 </head>
 <body>
 
 <header>
-<h1 class="arched-title"><svg viewBox="0 0 640 120" role="img" aria-label="Global Darts League"><defs><path id="headerArc" d="M 30 100 Q 320 35 610 100"/></defs><text fill="#e5b638" stroke="#e5b638" stroke-width="1.6"><textPath href="#headerArc" startOffset="50%" text-anchor="middle">GLOBAL DARTS LEAGUE</textPath></text></svg></h1>
+<h1 class="arched-title"><svg viewBox="0 0 640 120" role="img" aria-label="Global Darts League"><defs><linearGradient id="goldShine" x1="0" x2="1"><stop offset="0" stop-color="#e5b638"/><stop offset=".5" stop-color="#fff3c4"/><stop offset="1" stop-color="#e5b638"/><animate attributeName="x1" values="-1;1" dur="3s" repeatCount="indefinite"/><animate attributeName="x2" values="0;2" dur="3s" repeatCount="indefinite"/></linearGradient><path id="headerArc" d="M 30 100 Q 320 35 610 100"/></defs><text fill="url(#goldShine)" stroke="#e5b638" stroke-width="1.6"><textPath href="#headerArc" startOffset="50%" text-anchor="middle">GLOBAL DARTS LEAGUE</textPath></text></svg></h1>
 <div class="season-pill">SEASON <strong>8</strong></div>
 <p class="header-tagline">Divisions for every average — Dartscounter &amp; Scolia</p>
 <a class="header-join" href="#account" onclick="showPage('account');return false;">JOIN SEASON 8 →</a>
@@ -184,6 +197,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <a href="#account" data-page="account">MY ACCOUNT</a>
 <a href="#admin" data-page="admin" id="adminNav" style="display:none">ADMIN</a>
 </nav>
+<div class="results-ticker" id="resultsTicker"><div id="resultsTickerInner"></div></div>
 
 <main>
 
@@ -192,6 +206,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2>WELCOME TO SEASON 8</h2>
 <p>Compete. Improve. Climb the rankings.<br>Your journey to becoming a GDL champion starts here!</p>
 </div>
+<div class="container"><div id="homeSpotlight"></div><div id="home180Club"></div></div>
 <div class="container">
 <h2 class="section-title">YOUR GLOBAL DARTS LEAGUE</h2>
 <p class="page-intro">Follow your division, keep up with fixtures and results, and track your progress throughout Season 8.</p>
@@ -576,6 +591,9 @@ async function displayDivisions(){
   }
  }
  if(token!==displayDivisionsToken)return;
+ let divisionCounts={};
+ try{const {data:countData}=await client.rpc("get_division_player_counts");(countData||[]).forEach(r=>divisionCounts[r.division_id]=Number(r.player_count));}catch(e){}
+ if(token!==displayDivisionsToken)return;
  list.innerHTML="";
 
  const filtered=currentFilter==="all"
@@ -596,6 +614,7 @@ async function displayDivisions(){
    <p>Platform: ${escapeAdminText(d.platform)}</p>
    <p>Division type: ${escapeAdminText(d.division_type)}</p>
    <p>Season ${escapeAdminText(d.season)}</p>
+   ${divisionCounts[d.id]!==undefined?spotsHtml(divisionCounts[d.id]):""}
   `;
 
   // VIEW PLAYERS BUTTON
@@ -1588,6 +1607,37 @@ async function setMatchStatus(matchId,divisionId,status){
  await loadPlayerOfMonth();
 }
 
+
+function spotsHtml(count){
+ const cap=10,left=Math.max(0,cap-count),pct=Math.min(100,Math.round(count/cap*100));
+ const label=left===0?"FULL — no spots left":left===1?"Only 1 spot left":"Only "+left+" spots left";
+ return `<p class="spots-left">${label}</p><div class="spots-bar"><i style="width:${pct}%"></i></div><p>${count} of ${cap} players in</p>`;
+}
+async function loadHomeHighlights(){
+ try{
+  const {data}=await client.rpc("get_latest_results");
+  if(data&&data.length){
+   const items=data.map(r=>`<b>${escapeAdminText(r.division_name)}</b> &nbsp;${escapeAdminText(r.home_name)} ${r.home_score}–${r.away_score} ${escapeAdminText(r.away_name)}`).join(" &nbsp;•&nbsp; ");
+   const inner=document.getElementById("resultsTickerInner");
+   inner.innerHTML=" &nbsp;<b>LATEST</b> &nbsp;"+items+" &nbsp;•&nbsp; <b>LATEST</b> &nbsp;"+items+" &nbsp;•&nbsp; ";
+   document.getElementById("resultsTicker").style.display="block";
+  }
+ }catch(e){}
+ try{
+  const {data}=await client.rpc("get_player_of_month_spotlight");
+  if(data&&data.length){
+   const w=data[0],month=new Date().toLocaleDateString("en-GB",{month:"long"});
+   document.getElementById("homeSpotlight").innerHTML=`<h2 class="section-title">PLAYER OF THE MONTH</h2><div class="potm-spotlight"><div>🏆 ${month.toUpperCase()}</div><div class="potm-name">${escapeAdminText(w.display_name)}</div><div class="potm-stats"><span><b>${w.points}</b>Points</span><span><b>${w.won}</b>Wins</span><span><b>${w.played}</b>Matches</span></div></div>`;
+  }
+ }catch(e){}
+ try{
+  const {data}=await client.rpc("get_180_club");
+  if(data&&data.length){
+   document.getElementById("home180Club").innerHTML=`<h2 class="section-title">180 CLUB 🎯</h2><div class="division-card">${data.map((r,i)=>`<div class="club-row"><span>${i+1}. ${escapeAdminText(r.display_name)}</span><b>${r.count_180} × 180</b></div>`).join("")}</div>`;
+  }
+ }catch(e){}
+}
+
 async function loadPlayerOfMonth(){
  const area=document.getElementById("monthlyAwardArea");
  if(!area)return;
@@ -1894,7 +1944,7 @@ async function refreshApplication(){
  refreshInProgress=true;
  try{
   await updateAccountStatus();
-  await Promise.all([loadDivisions(),loadMyDivisions()]);
+  await Promise.all([loadDivisions(),loadMyDivisions()]);loadHomeHighlights();
   const activePage=document.querySelector(".page.active")?.id;
   if(activePage==="page-directory")await loadPlayersDirectory();
   if(activePage==="page-stats")await loadStatsCentre();
