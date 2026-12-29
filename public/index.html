@@ -67,6 +67,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .match-actions{margin-top:12px;padding-top:10px;border-top:1px solid #48536a}
 .match-actions input,.match-actions select{max-width:180px;display:inline-block}
 .table-wrap{overflow-x:auto}
+.league-table{font-size:13px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;min-width:480px;background:#1b2333;margin:12px 0 25px}
 th,td{padding:11px 8px;border-bottom:1px solid #39445a;text-align:center}
 th{background:#29364d;color:#e5b638}
@@ -950,6 +951,11 @@ async function getDivisionLeague(divisionId){
  const {data:standings,error:se}=await client.from("division_standings").select("division_id,player_id,played,won,drawn,lost,points").eq("division_id",divisionId).order("points",{ascending:false});
  if(se)return {error:"Could not load league table: "+se.message};
 
+ let playerStats=[];
+ try{
+  const {data:statsRows,error:statsError}=await client.rpc("get_division_player_stats",{p_division_id:divisionId});
+  if(!statsError&&statsRows)playerStats=statsRows;
+ }catch(e){console.warn("Player stats unavailable:",e);}
  let submissions=[];
  if(currentUser&&(matches||[]).length){
   const matchIds=matches.map(m=>m.id);
@@ -964,7 +970,7 @@ async function getDivisionLeague(divisionId){
   const {data:profiles,error:pe}=await client.from("profiles").select("id,display_name").in("id",ids);
   if(!pe)(profiles||[]).forEach(p=>names[p.id]=p.display_name||"Player");
  }
- return {matches:matches||[],standings:standings||[],names,submissions};
+ return {matches:matches||[],standings:standings||[],names,submissions,playerStats};
 }
 
  /* Open the result window for a fixture participant. */
@@ -1026,6 +1032,29 @@ document.getElementById("resultModal").addEventListener("click",event=>{
 
 
 /* Upload evidence and create a pending result submission. */
+
+
+/* Pull the headline stats out of the OCR summary text so they can be
+   stored as numbers and shown on the league table. */
+function parseStatsFromOcrText(text){
+ const pair=(label)=>{
+  const m=text.match(new RegExp(label+"\\s*:\\s*(-|[0-9]+(?:\\.[0-9]+)?)\\s*-\\s*(-|[0-9]+(?:\\.[0-9]+)?)","i"));
+  if(!m)return[null,null];
+  return[m[1]==="-"?null:Number(m[1]),m[2]==="-"?null:Number(m[2])];
+ };
+ const avg=pair("3-dart average");
+ const finish=pair("Highest finish");
+ const score=pair("Highest score");
+ let c180=[null,null];
+ const m180=text.match(/^180\s*:\s*(\d+)\D+(\d+)/m);
+ if(m180)c180=[Number(m180[1]),Number(m180[2])];
+ const namesMatch=text.match(/^(.+?) v (.+)$/m);
+ return{
+  names:namesMatch?[namesMatch[1].trim(),namesMatch[2].trim()]:null,
+  left:{avg:avg[0],highest_finish:finish[0],highest_score:score[0],count_180:c180[0]},
+  right:{avg:avg[1],highest_finish:finish[1],highest_score:score[1],count_180:c180[1]}
+ };
+}
 
 async function submitMatchResult(){
  if(!currentUser||!activeResultMatch){
@@ -1158,7 +1187,20 @@ async function submitMatchResult(){
 
   button.textContent="SAVING BOTH SCREENSHOTS...";
 
+  const parsedStats=parseStatsFromOcrText(ocrText);
+  let homeStats=parsedStats.left,awayStats=parsedStats.right;
+  try{
+   const {data:playerProfiles}=await client.from("profiles").select("id,display_name").in("id",[activeResultMatch.home_player,activeResultMatch.away_player]);
+   const nameOf=id=>String((playerProfiles||[]).find(x=>x.id===id)?.display_name||"").toLowerCase();
+   if(parsedStats.names){
+    const leftName=parsedStats.names[0].toLowerCase(),rightName=parsedStats.names[1].toLowerCase();
+    if(leftName===nameOf(activeResultMatch.away_player)&&rightName===nameOf(activeResultMatch.home_player)){
+     homeStats=parsedStats.right;awayStats=parsedStats.left;
+    }
+   }
+  }catch(e){console.warn("Could not match screenshot names to fixture players:",e);}
   const extractedData={
+   stats:{home:homeStats,away:awayStats},
    ocr_text:ocrText,
    match_screenshot_path:matchEvidencePath,
    stats_screenshot_path:statsEvidencePath,
@@ -1353,10 +1395,28 @@ if(isParticipant||canManageDivision(divisionId)){
  </div>`;
 }
 
-function tableMarkup(standings,names){
+function tableMarkup(standings,names,matches,playerStats){
  if(!standings.length)return "<p>No completed matches yet. The league table will update when results are entered.</p>";
- const sorted=[...standings].sort((a,b)=>Number(b.points)-Number(a.points)||Number(b.won)-Number(a.won)||Number(b.played)-Number(a.played));
- return `<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>PTS</th></tr></thead><tbody>${sorted.map(r=>`<tr><td>${escapeAdminText(names[r.player_id]||"Player")}</td><td>${Number(r.played)}</td><td>${Number(r.won)}</td><td>${Number(r.drawn)}</td><td>${Number(r.lost)}</td><td><strong>${Number(r.points)}</strong></td></tr>`).join("")}</tbody></table></div><p class="small-note">Points: 3 for a win, 1 for a draw, 0 for a loss.</p>`;
+ const legs={};
+ (matches||[]).filter(m=>m.status==="completed"&&m.home_score!==null&&m.away_score!==null).forEach(m=>{
+  const h=legs[m.home_player]||(legs[m.home_player]={won:0,lost:0});
+  const a=legs[m.away_player]||(legs[m.away_player]={won:0,lost:0});
+  h.won+=Number(m.home_score);h.lost+=Number(m.away_score);
+  a.won+=Number(m.away_score);a.lost+=Number(m.home_score);
+ });
+ const stats={};
+ (playerStats||[]).forEach(r=>stats[r.player_id]=r);
+ const dash=v=>v===null||v===undefined?"-":v;
+ const sorted=[...standings].sort((a,b)=>{
+  const la=legs[a.player_id]||{won:0,lost:0},lb=legs[b.player_id]||{won:0,lost:0};
+  return Number(b.points)-Number(a.points)||(lb.won-lb.lost)-(la.won-la.lost)||Number(b.won)-Number(a.won);
+ });
+ return `<div class="table-wrap"><table class="league-table"><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>LEGS W</th><th>LEGS L</th><th>DIFF</th><th>AVG</th><th>HIGH OUT</th><th>HIGH SCORE</th><th>180s</th><th>PTS</th></tr></thead><tbody>${sorted.map(r=>{
+  const lg=legs[r.player_id]||{won:0,lost:0};
+  const st=stats[r.player_id]||{};
+  const diff=lg.won-lg.lost;
+  return `<tr><td>${escapeAdminText(names[r.player_id]||"Player")}</td><td>${Number(r.played)}</td><td>${Number(r.won)}</td><td>${Number(r.drawn)}</td><td>${Number(r.lost)}</td><td>${lg.won}</td><td>${lg.lost}</td><td>${diff>0?"+"+diff:diff}</td><td>${st.avg===null||st.avg===undefined?"-":Number(st.avg).toFixed(2)}</td><td>${dash(st.highest_finish)}</td><td>${dash(st.highest_score)}</td><td>${dash(st.count_180)}</td><td><strong>${Number(r.points)}</strong></td></tr>`;
+ }).join("")}</tbody></table></div><p class="small-note">Points: 3 for a win, 1 for a draw, 0 for a loss. AVG, HIGH OUT, HIGH SCORE and 180s come from accepted result screenshots.</p>`;
 }
 
 let leagueRenderInProgress=false;
@@ -1396,7 +1456,7 @@ async function renderLeagueViews(){
   f.lastElementChild.innerHTML=result.matches.length
    ?result.matches.map(m=>fixtureMarkup(m,d.id,result.names,result.submissions,d.platform)).join("")
    :"<p>No fixtures have been generated for this division yet.</p>";
-  t.lastElementChild.innerHTML=tableMarkup(result.standings,result.names);
+  t.lastElementChild.innerHTML=tableMarkup(result.standings,result.names,result.matches,result.playerStats);
  }
  }finally{
   leagueRenderInProgress=false;
