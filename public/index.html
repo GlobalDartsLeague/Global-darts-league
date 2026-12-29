@@ -103,10 +103,14 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 
 .ocr-report table{
  width:100%;
+ min-width:0;
+ table-layout:fixed;
  border-collapse:collapse;
  font-size:13px;
  margin-bottom:12px;
 }
+.ocr-report th:first-child,
+.ocr-report td:first-child{width:44%;}
 
 .ocr-report th,
 .ocr-report td{
@@ -1952,7 +1956,7 @@ window.readMatchScreenshot = async function () {
   return canvas;
  }
 
- function cropZone(image,centreY,rowHeight,xStart,xEnd){
+ function cropZone(image,centreY,rowHeight,xStart,xEnd,forceDark=false){
   /* Crop one number zone (left or right of the centre label) and
      prepare it the same way as makeCanvas: near-white pixels become
      black text, stretched 1.6x wider, with a white border. */
@@ -1978,7 +1982,7 @@ window.readMatchScreenshot = async function () {
   for(let i=0;i<data.length;i+=16){
    total+=data[i]*.299+data[i+1]*.587+data[i+2]*.114;
   }
-  const darkBackground=(total/(data.length/16))<128;
+  const darkBackground=forceDark||(total/(data.length/16))<128;
   for(let i=0;i<data.length;i+=4){
    const grey=data[i]*.299+data[i+1]*.587+data[i+2]*.114;
    const value=darkBackground
@@ -2145,14 +2149,14 @@ window.readMatchScreenshot = async function () {
  }
 
 
- async function readZone(image,y,rowHeight,xStart,xEnd,whitelist){
+ async function readZone(image,y,rowHeight,xStart,xEnd,whitelist,forceDark=false){
   /* Read one number zone; if it comes back empty (as the 60+ row did
      on a real phone), retry with a tighter crop and single-word mode. */
-  const first=await recognise(cropZone(image,y,rowHeight,xStart,xEnd),"7",whitelist);
+  const first=await recognise(cropZone(image,y,rowHeight,xStart,xEnd,forceDark),"7",whitelist);
   let text=(first.data.text||"").trim();
   if(!/[0-9]/.test(text)){
    const mid=(xStart+xEnd)/2,half=(xEnd-xStart)*.32;
-   const retry=await recognise(cropZone(image,y,rowHeight,mid-half,mid+half),"8",whitelist);
+   const retry=await recognise(cropZone(image,y,rowHeight,mid-half,mid+half,forceDark),"8",whitelist);
    const retryText=(retry.data.text||"").trim();
    if(/[0-9]/.test(retryText))text=retryText;
   }
@@ -2263,10 +2267,22 @@ window.readMatchScreenshot = async function () {
     matchRows.push({label:matchLabels[index],left:tidy(leftText),right:tidy(rightText)});
    }
   }
-  const nameLines=cleanRawText(matchText).split("\n")
-   .filter(line=>/^[A-Za-z][A-Za-z0-9_ ]{1,24}$/.test(line)
-    &&!/MATCH|BEST|STRAIGHT|DOUBLE|DARTS/i.test(line));
-  const playerNames=nameLines.length>=2?nameLines.slice(0,2):["Player 1","Player 2"];
+  /* Player names sit under the avatars on the orange panel. Read
+     those two zones directly (forcing the white-text treatment,
+     since the orange panel is too bright to count as "dark")
+     instead of guessing names from the whole-screen text. */
+  let playerNames=["Player 1","Player 2"];
+  if(matchRows.length===8){
+   const nameY=matchImage.naturalHeight*.38;
+   const nameHeight=matchImage.naturalHeight*.05;
+   const leftName=await readZone(matchImage,nameY,nameHeight,.05,.38,"",true);
+   const rightName=await readZone(matchImage,nameY,nameHeight,.62,.98,"",true);
+   const tidyName=(value,fallback)=>{
+    const cleaned=value.split("\n")[0].replace(/[^A-Za-z0-9_ ]/g,"").trim();
+    return cleaned.length>=2?cleaned:fallback;
+   };
+   playerNames=[tidyName(leftName,"Player 1"),tidyName(rightName,"Player 2")];
+  }
 
   const matchSummary=matchRows.length===8
    ?playerNames[0]+" v "+playerNames[1]+"\n\n"+
