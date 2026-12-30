@@ -181,7 +181,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h1 class="arched-title"><svg viewBox="0 0 640 120" role="img" aria-label="Global Darts League"><defs><linearGradient id="goldShine" x1="0" x2="1"><stop offset="0" stop-color="#e5b638"/><stop offset=".5" stop-color="#fff3c4"/><stop offset="1" stop-color="#e5b638"/><animate attributeName="x1" values="-1;1" dur="3s" repeatCount="indefinite"/><animate attributeName="x2" values="0;2" dur="3s" repeatCount="indefinite"/></linearGradient><path id="headerArc" d="M 30 100 Q 320 35 610 100"/></defs><text fill="url(#goldShine)" stroke="#e5b638" stroke-width="1.6"><textPath href="#headerArc" startOffset="50%" text-anchor="middle">GLOBAL DARTS LEAGUE</textPath></text></svg></h1>
 <div class="season-pill">SEASON <strong>8</strong></div>
 <p class="header-tagline">Divisions for every average — Dartscounter &amp; Scolia</p>
-<div class="header-buttons"><a class="header-join" href="#account" onclick="showPage('account');return false;">JOIN SEASON 8 →</a><a class="header-discord" href="https://discord.gg/AnmMS8w5k" target="_blank" rel="noopener">💬 JOIN OUR DISCORD</a></div>
+<div class="header-buttons"><a class="header-join" href="#account" onclick="showPage('account');return false;">JOIN SEASON 8 →</a><a class="header-discord" href="https://discord.gg/AnmMS8w5k" onclick="return openDiscord(event)">💬 DISCORD</a></div>
 </header>
 
 <nav id="mainNav">
@@ -215,7 +215,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <a class="home-tile" href="#fixtures" data-page="fixtures"><strong>FIXTURES & RESULTS</strong><span>See upcoming matches and completed games.</span></a>
 <a class="home-tile" href="#tables" data-page="tables"><strong>LEAGUE TABLES</strong><span>Follow points, wins and league positions.</span></a>
 <a class="home-tile" href="#account" data-page="account"><strong>PLAYER ACCOUNT</strong><span>Register or log in to your GDL account.</span></a>
-<a class="home-tile discord-tile" href="https://discord.gg/AnmMS8w5k" target="_blank" rel="noopener"><strong>💬 GDL DISCORD</strong><span>Chat with players, arrange your matches and get league updates.</span></a>
+<a class="home-tile discord-tile" href="https://discord.gg/AnmMS8w5k" onclick="return openDiscord(event)"><strong>💬 GDL DISCORD</strong><span>Chat with players, arrange your matches and get league updates.</span></a>
 </div>
 </div>
 </section>
@@ -1608,6 +1608,16 @@ async function setMatchStatus(matchId,divisionId,status){
  await loadPlayerOfMonth();
 }
 
+
+
+function openDiscord(event){
+ event.preventDefault();
+ const web="https://discord.gg/AnmMS8w5k";
+ const start=Date.now();
+ window.location.href="discord://discord.com/invite/AnmMS8w5k";
+ setTimeout(()=>{if(!document.hidden&&Date.now()-start<2500)window.open(web,"_blank","noopener");},1200);
+ return false;
+}
 
 function spotsHtml(count){
  const cap=10,left=Math.max(0,cap-count),pct=Math.min(100,Math.round(count/cap*100));
