@@ -181,7 +181,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 .potm-stats{display:flex;justify-content:space-around;margin-top:10px}
 .potm-stats b{display:block;font-size:20px;color:#e5b638}
 .club-row{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #26335a;color:#ddd}
-.section-title,.page-intro{background:rgba(10,15,26,.85);max-width:760px;margin:0 auto;padding-left:16px;padding-right:16px}.section-title{padding-top:14px;border-radius:14px 14px 0 0}.page-intro{padding-bottom:14px;border-radius:0 0 14px 14px;margin-bottom:18px}.announcement-card{background:linear-gradient(135deg,#2a2110,#1b2333);border:1px solid #d4a62a;border-left:5px solid #e5b638;border-radius:10px;padding:16px 18px;margin:14px 0;text-align:left}.announcement-card h3{color:#e5b638;margin:0 0 6px}.next-match-card{background:linear-gradient(135deg,#14261c,#1b2333);border:1px solid #3fae6a;border-left:5px solid #3fae6a;border-radius:10px;padding:16px 18px;margin:14px 0}.avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#f0cd6b,#d4a62a);color:#101522;font-weight:bold;font-size:11px;margin-right:7px;vertical-align:middle}.form-dot{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;font-size:9px;font-weight:bold;margin-right:3px;color:#fff}.form-w{background:#2e9e57}.form-d{background:#6b7686}.form-l{background:#c0392b}footer a{color:#e5b638;text-decoration:none;margin:0 9px}footer .footer-discord{background:#5865F2;color:#fff;padding:8px 18px;border-radius:999px;font-weight:bold;display:inline-block;margin-top:10px}.zone-up td{background:rgba(46,158,87,.20)}.zone-down td{background:rgba(192,57,43,.20)}.how-steps div{margin:9px 0}.how-num{display:inline-flex;width:25px;height:25px;border-radius:50%;background:#e5b638;color:#101522;font-weight:bold;align-items:center;justify-content:center;margin-right:9px}.how-video{width:100%;max-width:340px;border:1px solid #e5b638;border-radius:12px;display:block;margin:12px auto}.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;text-align:center;margin:12px 0}.profile-grid div{background:#161d2e;border-radius:10px;padding:10px}.profile-grid b{display:block;color:#e5b638;font-size:18px}.rules-list li{margin:9px 0;line-height:1.5}</style>
+.section-title,.page-intro{background:rgba(10,15,26,.85);max-width:760px;margin:0 auto;padding-left:16px;padding-right:16px}.section-title{padding-top:14px;border-radius:14px 14px 0 0}.page-intro{padding-bottom:14px;border-radius:0 0 14px 14px;margin-bottom:18px}.announcement-card{background:linear-gradient(135deg,#2a2110,#1b2333);border:1px solid #d4a62a;border-left:5px solid #e5b638;border-radius:10px;padding:16px 18px;margin:14px 0;text-align:left}.announcement-card h3{color:#e5b638;margin:0 0 6px}.next-match-card{background:linear-gradient(135deg,#14261c,#1b2333);border:1px solid #3fae6a;border-left:5px solid #3fae6a;border-radius:10px;padding:16px 18px;margin:14px 0}.avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#f0cd6b,#d4a62a);color:#101522;font-weight:bold;font-size:11px;margin-right:7px;vertical-align:middle}.form-dot{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;font-size:9px;font-weight:bold;margin-right:3px;color:#fff}.form-w{background:#2e9e57}.form-d{background:#6b7686}.form-l{background:#c0392b}footer a{color:#e5b638;text-decoration:none;margin:0 9px}footer .footer-discord{background:#5865F2;color:#fff;padding:8px 18px;border-radius:999px;font-weight:bold;display:inline-block;margin-top:10px}.zone-up td{background:rgba(46,158,87,.20)}.zone-down td{background:rgba(192,57,43,.20)}.how-steps div{margin:9px 0}.how-num{display:inline-flex;width:25px;height:25px;border-radius:50%;background:#e5b638;color:#101522;font-weight:bold;align-items:center;justify-content:center;margin-right:9px}.how-video{width:100%;max-width:340px;border:1px solid #e5b638;border-radius:12px;display:block;margin:12px auto}.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;text-align:center;margin:12px 0}.profile-grid div{background:#161d2e;border-radius:10px;padding:10px}.profile-grid b{display:block;color:#e5b638;font-size:18px}.rules-list li{margin:9px 0;line-height:1.5}#menuBtn{background:#e5b638;color:#101522;border:0;border-radius:999px;padding:10px 20px;font-weight:bold;font-size:15px;cursor:pointer}#mainNav{justify-content:flex-start}#navLinks{display:none;flex-direction:column;width:100%;gap:6px;padding-top:8px}#navLinks.open{display:flex}#navLinks a{text-align:left}</style>
 </head>
 <body>
 
@@ -193,6 +193,8 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 </header>
 
 <nav id="mainNav">
+<button id="menuBtn" type="button" onclick="document.getElementById('navLinks').classList.toggle('open')">☰ MENU</button>
+<div id="navLinks">
 <a href="#home" data-page="home">HOME</a>
 <a href="#divisions" data-page="divisions">DIVISIONS</a>
 <a href="#fixtures" data-page="fixtures">FIXTURES & RESULTS</a>
@@ -205,6 +207,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <a href="#players" data-page="players">MY DASHBOARD</a>
 <a href="#account" data-page="account">MY ACCOUNT</a>
 <a href="#admin" data-page="admin" id="adminNav" style="display:none">ADMIN</a>
+</div>
 </nav>
 <div class="results-ticker" id="resultsTicker"><div id="resultsTickerInner"></div></div>
 
@@ -580,6 +583,7 @@ document.addEventListener("click",e=>{
  const link=e.target.closest("a[data-page]");
  if(!link)return;
  e.preventDefault();
+ document.getElementById("navLinks")?.classList.remove("open");
  showPage(link.dataset.page);
 });
 window.addEventListener("popstate",()=>showPage(pageFromHash(),false));
