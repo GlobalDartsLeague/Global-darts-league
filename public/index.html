@@ -173,7 +173,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 .potm-stats{display:flex;justify-content:space-around;margin-top:10px}
 .potm-stats b{display:block;font-size:20px;color:#e5b638}
 .club-row{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #26335a;color:#ddd}
-.section-title,.page-intro{background:rgba(10,15,26,.85);max-width:760px;margin:0 auto;padding-left:16px;padding-right:16px}.section-title{padding-top:14px;border-radius:14px 14px 0 0}.page-intro{padding-bottom:14px;border-radius:0 0 14px 14px;margin-bottom:18px}</style>
+.section-title,.page-intro{background:rgba(10,15,26,.85);max-width:760px;margin:0 auto;padding-left:16px;padding-right:16px}.section-title{padding-top:14px;border-radius:14px 14px 0 0}.page-intro{padding-bottom:14px;border-radius:0 0 14px 14px;margin-bottom:18px}.announcement-card{background:linear-gradient(135deg,#2a2110,#1b2333);border:1px solid #d4a62a;border-left:5px solid #e5b638;border-radius:10px;padding:16px 18px;margin:14px 0;text-align:left}.announcement-card h3{color:#e5b638;margin:0 0 6px}.next-match-card{background:linear-gradient(135deg,#14261c,#1b2333);border:1px solid #3fae6a;border-left:5px solid #3fae6a;border-radius:10px;padding:16px 18px;margin:14px 0}</style>
 </head>
 <body>
 
@@ -206,7 +206,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2>WELCOME TO SEASON 8</h2>
 <p>Compete. Improve. Climb the rankings.<br>Your journey to becoming a GDL champion starts here!</p>
 </div>
-<div class="container"><div id="homeSpotlight"></div><div id="home180Club"></div></div>
+<div class="container"><div id="homeAnnouncements"></div><div id="homeSpotlight"></div><div id="home180Club"></div></div>
 <div class="container">
 <h2 class="section-title">YOUR GLOBAL DARTS LEAGUE</h2>
 <p class="page-intro">Follow your division, keep up with fixtures and results, and track your progress throughout Season 8.</p>
@@ -317,7 +317,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
  <button type="button" onclick="showPage('fixtures')">
 🎯 VIEW FIXTURES TO SUBMIT A RESULT
  </button>
-<div id="myDivisions">Loading your divisions...</div>
+<div id="nextMatch"></div><div id="myDivisions">Loading your divisions...</div>
 </div>
 <div id="notLoggedInDashboard" class="page-intro"><p>Please log in to view your player dashboard.</p><p class="login-prompt"><button type="button" onclick="showPage('account')">LOG IN</button></p></div>
 </div>
@@ -344,7 +344,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <div class="admin-inner">
 <h2>GDL ADMIN DASHBOARD 🎯</h2>
 <p id="adminWelcome"></p>
-<div id="superAdminList"></div>
+<div id="superAdminList"></div><div id="announcementAdmin"></div>
 <h3>Division Join Requests</h3>
 <div id="adminRequests">Loading requests...</div>
 <hr class="section-divider">
@@ -850,7 +850,7 @@ async function loadMyDivisions(){
  if(!currentUser){dashboard.style.display="none";notLogged.style.display="block";return;}
  dashboard.style.display="block";
  notLogged.style.display="none";
- list.textContent="Loading your divisions...";
+ list.textContent="Loading your divisions...";loadNextMatch();
  const {data,error}=await client.from("division_members").select("division_id,divisions(name,platform,division_type,season)").eq("user_id",currentUser.id);
  if(error){list.textContent="Could not load your divisions: "+error.message;return;}
  const rows=(data||[]).filter(x=>x.divisions&&String(x.divisions.season)==="8");
@@ -887,6 +887,62 @@ async function loadAdminRequests(){
 }
 
 
+
+async function loadAnnouncements(){
+ const area=document.getElementById("homeAnnouncements");
+ if(!area)return;
+ try{
+  const {data,error}=await client.from("announcements").select("id,title,body,created_at").order("created_at",{ascending:false}).limit(3);
+  if(error||!data||!data.length){area.innerHTML="";return;}
+  area.innerHTML='<h2 class="section-title">📣 LEAGUE ANNOUNCEMENTS</h2>'+data.map(a=>`<div class="announcement-card"><h3>${escapeAdminText(a.title)}</h3>${a.body?`<p>${escapeAdminText(a.body)}</p>`:""}<p class="small-note">${escapeAdminText(new Date(a.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))}</p></div>`).join("");
+ }catch(e){area.innerHTML="";}
+}
+async function loadAnnouncementAdmin(){
+ const area=document.getElementById("announcementAdmin");
+ if(!area)return;
+ if(!isSuperAdmin){area.innerHTML="";return;}
+ let list="";
+ try{
+  const {data}=await client.from("announcements").select("id,title,created_at").order("created_at",{ascending:false}).limit(10);
+  list=(data||[]).map(a=>`<p>${escapeAdminText(a.title)} <button data-delete-announcement="${escapeAdminText(a.id)}" style="background:#7a1f1f;color:#fff">DELETE</button></p>`).join("");
+ }catch(e){}
+ area.innerHTML=`<div class="admin-card"><h3>Post an Announcement</h3>
+ <input id="announcementTitle" placeholder="Announcement title">
+ <input id="announcementBody" placeholder="Details (optional)">
+ <button id="postAnnouncement">POST ANNOUNCEMENT</button>${list}</div>`;
+ document.getElementById("postAnnouncement").addEventListener("click",async()=>{
+  const title=document.getElementById("announcementTitle").value.trim();
+  const body=document.getElementById("announcementBody").value.trim();
+  if(!title){alert("Give the announcement a title first.");return;}
+  const {error}=await client.from("announcements").insert({title,body,created_by:currentUser.id});
+  if(error){alert("Could not post announcement: "+error.message);return;}
+  alert("Announcement posted.");
+  await loadAnnouncementAdmin();await loadAnnouncements();
+ });
+ area.querySelectorAll("button[data-delete-announcement]").forEach(b=>b.addEventListener("click",async()=>{
+  if(!confirm("Delete this announcement?"))return;
+  const {error}=await client.from("announcements").delete().eq("id",b.dataset.deleteAnnouncement);
+  if(error){alert("Could not delete: "+error.message);return;}
+  await loadAnnouncementAdmin();await loadAnnouncements();
+ }));
+}
+async function loadNextMatch(){
+ const area=document.getElementById("nextMatch");
+ if(!area||!currentUser){if(area)area.innerHTML="";return;}
+ try{
+  const {data:matches,error}=await client.from("matches").select("id,division_id,home_player,away_player,week,status,scheduled_at").or(`home_player.eq.${currentUser.id},away_player.eq.${currentUser.id}`).neq("status","completed").order("week",{ascending:true}).limit(20);
+  if(error||!matches||!matches.length){area.innerHTML="";return;}
+  const divIds=[...new Set(matches.map(m=>m.division_id))];
+  const {data:divs}=await client.from("divisions").select("id,name,platform,released_weeks").in("id",divIds);
+  const divMap={};(divs||[]).forEach(d=>divMap[d.id]=d);
+  const next=matches.find(m=>{const d=divMap[m.division_id];return !m.week||!d||d.released_weeks===null||d.released_weeks===undefined||m.week<=d.released_weeks;});
+  if(!next){area.innerHTML="";return;}
+  const oppId=next.home_player===currentUser.id?next.away_player:next.home_player;
+  const {data:opp}=await client.from("profiles").select("display_name").eq("id",oppId).single();
+  const d=divMap[next.division_id]||{};
+  area.innerHTML=`<div class="next-match-card"><h3>🎯 YOUR NEXT MATCH</h3><p><strong>You vs ${escapeAdminText(opp?.display_name||"Player")}</strong></p><p>${escapeAdminText(d.name||"")} - ${escapeAdminText(d.platform||"")}${next.week?" · Week "+next.week:""}</p><button type="button" onclick="showPage('fixtures')">VIEW FIXTURE</button></div>`;
+ }catch(e){area.innerHTML="";}
+}
 async function loadSuperAdmins(){
  const area=document.getElementById("superAdminList");
  if(!area)return;
@@ -1981,7 +2037,7 @@ async function refreshApplication(){
  refreshInProgress=true;
  try{
   await updateAccountStatus();
-  await Promise.all([loadDivisions(),loadMyDivisions()]);loadHomeHighlights();
+  await Promise.all([loadDivisions(),loadMyDivisions()]);loadHomeHighlights();loadAnnouncements();
   const activePage=document.querySelector(".page.active")?.id;
   if(activePage==="page-directory")await loadPlayersDirectory();
   if(activePage==="page-stats")await loadStatsCentre();
@@ -1991,7 +2047,7 @@ async function refreshApplication(){
   if(currentUser&&(isSuperAdmin||managedDivisionIds.length)){
    await loadAdminRequests();
    await loadAdminDivisions();
-   if(isSuperAdmin){await loadSuperAdmins();await loadAdminAssignments();}
+   if(isSuperAdmin){await loadSuperAdmins();await loadAnnouncementAdmin();await loadAdminAssignments();}
    else document.getElementById("adminAssignments").textContent="Administrator assignment is controlled by the main administrator.";
   }
  }finally{
