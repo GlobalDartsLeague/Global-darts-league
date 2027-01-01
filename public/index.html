@@ -300,7 +300,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <div id="statsCentreArea">Loading Season 8 statistics...</div>
 <hr class="section-divider">
 <h2 class="section-title">PLAYER OF THE MONTH 🏆</h2>
-<p class="page-intro">Monthly rankings are calculated from completed Season 8 matches, using 3 points for a win and 1 point each for a draw.</p>
+<p class="page-intro">Monthly rankings are calculated from completed Season 8 matches, using 3 points for a win, 0 for a loss — no draws.</p>
 <div id="monthlyAwardArea">Loading monthly awards...</div>
 </div>
 </section>
@@ -343,11 +343,11 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2 class="section-title">LEAGUE RULES 📋</h2>
 <p class="page-intro">The basics for Season 8. Anything not covered here, ask an admin in Discord.</p>
 <div class="admin-card"><ul class="rules-list">
-<li><strong>Arranging matches:</strong> arrange your games with your opponent in the GDL Discord.</li>
-<li><strong>Deadlines:</strong> fixtures are released two weeks at a time — play each fixture within its two weeks.</li>
+<li><strong>Arranging matches:</strong> arrange your games with your opponent in your GDL Discord division planning section.</li>
+<li><strong>Deadlines:</strong> two fixtures are released every week — play each fixture within that week.</li>
 <li><strong>Results:</strong> after the match, upload your result screenshot from the fixture and enter the legs. Your opponent then accepts or disputes it.</li>
-<li><strong>Points:</strong> 3 points for a win, 1 point each for a draw, 0 for a loss.</li>
-<li><strong>No-shows:</strong> if your opponent doesn't turn up or reply, message an admin in Discord.</li>
+<li><strong>Points:</strong> 3 points for a win, 0 for a loss.</li>
+<li><strong>No-shows:</strong> if your opponent doesn't turn up within 15 minutes after your scheduled time, you'll receive the win — message an admin in Discord.</li>
 <li><strong>Disputes:</strong> if a result is disputed, an admin will look at the screenshot and decide. The admin's decision is final.</li>
 <li><strong>Fair play:</strong> play in the division that matches your average, and be respectful to other players.</li>
 </ul></div>
@@ -380,7 +380,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <section class="page" id="page-tables">
 <div class="container">
 <h2 class="section-title">SEASON 8 LEAGUE TABLES</h2>
-<p class="page-intro">League standings update automatically when match results are entered. Points: 3 for a win, 1 for a draw, 0 for a loss.</p>
+<p class="page-intro">League standings update automatically when match results are entered. Points: 3 for a win, 0 for a loss — no draws.</p>
 <div id="publicTablesArea">Loading league tables...</div>
 </div>
 </section>
@@ -1072,7 +1072,7 @@ async function loadAdminDivisions(){
   try{const {data:divRow}=await client.from("divisions").select("released_weeks").eq("id",d.id).single();if(divRow)releasedInfo=`<p>Fixture weeks released to players: ${divRow.released_weeks||0}</p>`;}catch(e){}
   const card=document.createElement("div");
   card.className="admin-card";
-  card.innerHTML=`<h3>${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}</h3><p>Approved players: ${members}</p><p>Fixtures currently created: ${matches}</p>${releasedInfo}<button data-generate="${escapeAdminText(d.id)}" ${matches>0||members<2?"disabled":""}>GENERATE DOUBLE ROUND-ROBIN FIXTURES</button><button data-refresh-division="${escapeAdminText(d.id)}">REFRESH FIXTURES & TABLE</button><button data-release-weeks="${escapeAdminText(d.id)}" ${matches>0?"":"disabled"} style="background:#5865F2;color:#fff">RELEASE NEXT 2 WEEKS OF FIXTURES</button>${isSuperAdmin?`<button data-delete-division="${escapeAdminText(d.id)}" data-division-name="${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}" style="background:#7a1f1f;color:#fff">DELETE DIVISION</button>`:""}<p class="small-note">${matches>0?"Fixtures already exist. The generator is locked to prevent duplicates.":members<2?"At least two approved players are required before fixtures can be generated.":"Ready to generate fixtures. This action should only be done once."}</p>`;
+  card.innerHTML=`<h3>${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}</h3><p>Approved players: ${members}</p><p>Fixtures currently created: ${matches}</p>${releasedInfo}<button data-generate="${escapeAdminText(d.id)}" ${matches>0||members<2?"disabled":""}>GENERATE DOUBLE ROUND-ROBIN FIXTURES</button><button data-refresh-division="${escapeAdminText(d.id)}">REFRESH FIXTURES & TABLE</button><button data-release-weeks="${escapeAdminText(d.id)}" ${matches>0?"":"disabled"} style="background:#5865F2;color:#fff">RELEASE NEXT WEEK'S FIXTURES (2 PER PLAYER)</button>${isSuperAdmin?`<button data-delete-division="${escapeAdminText(d.id)}" data-division-name="${escapeAdminText(d.name)} - ${escapeAdminText(d.platform)}" style="background:#7a1f1f;color:#fff">DELETE DIVISION</button>`:""}<p class="small-note">${matches>0?"Fixtures already exist. The generator is locked to prevent duplicates.":members<2?"At least two approved players are required before fixtures can be generated.":"Ready to generate fixtures. This action should only be done once."}</p>`;
   area.appendChild(card);
  }
  area.querySelectorAll("button[data-generate]").forEach(b=>b.addEventListener("click",async()=>{
@@ -1090,7 +1090,7 @@ async function loadAdminDivisions(){
   await renderLeagueViews();
  }));
  area.querySelectorAll("button[data-release-weeks]").forEach(b=>b.addEventListener("click",async()=>{
-  if(!confirm("Release the next two weeks of fixtures to players for this division?"))return;
+  if(!confirm("Release next week's fixtures (two per player) to players for this division?"))return;
   b.disabled=true;b.textContent="RELEASING...";
   const {data,error}=await client.rpc("release_next_fixture_weeks",{p_division_id:b.dataset.releaseWeeks});
   if(error){alert("Could not release fixtures: "+error.message);await loadAdminDivisions();return;}
@@ -1274,7 +1274,7 @@ async function submitMatchResult(){
  }
 
  if(homeLegs===awayLegs){
-  if(!confirm("Both players have the same number of legs. Is this definitely correct?"))return;
+  alert("Draws are not allowed — one player must win. Check the legs and try again.");return;
  }
 
  if(activeResultMatch.status==="completed"){
@@ -1643,13 +1643,13 @@ function tableMarkup(standings,names,matches,playerStats){
   const la=legs[a.player_id]||{won:0,lost:0},lb=legs[b.player_id]||{won:0,lost:0};
   return Number(b.points)-Number(a.points)||(lb.won-lb.lost)-(la.won-la.lost)||Number(b.won)-Number(a.won);
  });
- return `<div class="table-wrap"><table class="league-table"><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>LEGS W</th><th>LEGS L</th><th>DIFF</th><th>AVG</th><th>HIGH OUT</th><th>HIGH SCORE</th><th>180s</th><th>FORM</th><th>PTS</th></tr></thead><tbody>${sorted.map((r,idx)=>{
+ return `<div class="table-wrap"><table class="league-table"><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>L</th><th>LEGS W</th><th>LEGS L</th><th>DIFF</th><th>AVG</th><th>HIGH OUT</th><th>HIGH SCORE</th><th>180s</th><th>FORM</th><th>PTS</th></tr></thead><tbody>${sorted.map((r,idx)=>{
   const lg=legs[r.player_id]||{won:0,lost:0};
   const st=stats[r.player_id]||{};
   const diff=lg.won-lg.lost;
   const zone=sorted.length>=5?(idx<2?"zone-up":idx>=sorted.length-2?"zone-down":""):"";
-  return `<tr class="${zone}"><td>${initialsAvatar(names[r.player_id])}${escapeAdminText(names[r.player_id]||"Player")}</td><td>${Number(r.played)}</td><td>${Number(r.won)}</td><td>${Number(r.drawn)}</td><td>${Number(r.lost)}</td><td>${lg.won}</td><td>${lg.lost}</td><td>${diff>0?"+"+diff:diff}</td><td>${st.avg===null||st.avg===undefined?"-":Number(st.avg).toFixed(2)}</td><td>${dash(st.highest_finish)}</td><td>${dash(st.highest_score)}</td><td>${dash(st.count_180)}</td><td>${formDots(r.player_id,matches)}</td><td><strong>${Number(r.points)}</strong></td></tr>`;
- }).join("")}</tbody></table></div><p class="small-note">Points: 3 for a win, 1 for a draw, 0 for a loss. AVG, HIGH OUT, HIGH SCORE and 180s come from accepted result screenshots. Green rows are the promotion places, red rows are the relegation places.</p>`;
+  return `<tr class="${zone}"><td>${initialsAvatar(names[r.player_id])}${escapeAdminText(names[r.player_id]||"Player")}</td><td>${Number(r.played)}</td><td>${Number(r.won)}</td><td>${Number(r.lost)}</td><td>${lg.won}</td><td>${lg.lost}</td><td>${diff>0?"+"+diff:diff}</td><td>${st.avg===null||st.avg===undefined?"-":Number(st.avg).toFixed(2)}</td><td>${dash(st.highest_finish)}</td><td>${dash(st.highest_score)}</td><td>${dash(st.count_180)}</td><td>${formDots(r.player_id,matches)}</td><td><strong>${Number(r.points)}</strong></td></tr>`;
+ }).join("")}</tbody></table></div><p class="small-note">Points: 3 for a win, 0 for a loss — no draws. AVG, HIGH OUT, HIGH SCORE and 180s come from accepted result screenshots. Green rows are the promotion places, red rows are the relegation places.</p>`;
 }
 
 let leagueRenderInProgress=false;
@@ -1789,8 +1789,8 @@ async function setMatchStatus(matchId,divisionId,status){
   html+=`<div class="division-card"><h3>${escapeAdminText(section.division.name)} — ${escapeAdminText(section.division.platform)}</h3>`;
   if(!section.rows.length){html+='<p>No completed match statistics yet.</p>';}
   else{
-   html+='<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>';
-   html+=section.rows.map(r=>`<tr><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${pct(r.won,r.played)}</td><td><strong>${r.points}</strong></td></tr>`).join("");
+   html+='<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>P</th><th>W</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>';
+   html+=section.rows.map(r=>`<tr><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.lost}</td><td>${pct(r.won,r.played)}</td><td><strong>${r.points}</strong></td></tr>`).join("");
    html+='</tbody></table></div>';
   }
   html+='</div>';
@@ -1890,7 +1890,7 @@ async function loadPlayerOfMonth(){
   const hs=Number(m.home_score),as=Number(m.away_score);
   if(hs>as){home.won++;home.points+=3;away.lost++;}
   else if(as>hs){away.won++;away.points+=3;home.lost++;}
-  else{home.drawn++;away.drawn++;home.points++;away.points++;}
+  else{home.lost++;away.lost++;}
  });
  const keys=Object.keys(monthly).sort();
  const now=new Date();
@@ -1915,7 +1915,7 @@ async function loadPlayerOfMonth(){
   const rows=Object.values(record.players).sort((a,b)=>b.points-a.points||b.won-a.won||(b.played?b.won/b.played:0)-(a.played?a.won/a.played:0)||a.name.localeCompare(b.name));
   const winner=rows[0];
   const winPct=p=>p.played?((p.won/p.played)*100).toFixed(1)+"%":"—";
-  content.innerHTML=`<div class="monthly-winner"><h3>🏆 PLAYER OF THE MONTH</h3><div>${formatMonth(key)}</div><div class="winner-name">${escapeAdminText(winner.name)}</div><div>${winner.points} points · ${winner.won} wins · ${winner.played} matches</div></div><div class="stats-grid"><div class="stat-box"><strong>${record.matches}</strong><span>Completed matches</span></div><div class="stat-box"><strong>${rows.length}</strong><span>Players featured</span></div><div class="stat-box"><strong>${winner.points}</strong><span>Winner's points</span></div></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>PLAYER</th><th>P</th><th>W</th><th>D</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${winPct(r)}</td><td><strong>${r.points}</strong></td></tr>`).join("")}</tbody></table></div><p class="small-note">Monthly points are calculated from completed match scores: 3 for a win, 1 each for a draw, 0 for a loss. The match's scheduled date is used; if no scheduled date exists, its record creation date is used. Ties are broken by wins, then win percentage.</p>`;
+  content.innerHTML=`<div class="monthly-winner"><h3>🏆 PLAYER OF THE MONTH</h3><div>${formatMonth(key)}</div><div class="winner-name">${escapeAdminText(winner.name)}</div><div>${winner.points} points · ${winner.won} wins · ${winner.played} matches</div></div><div class="stats-grid"><div class="stat-box"><strong>${record.matches}</strong><span>Completed matches</span></div><div class="stat-box"><strong>${rows.length}</strong><span>Players featured</span></div><div class="stat-box"><strong>${winner.points}</strong><span>Winner's points</span></div></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>PLAYER</th><th>P</th><th>W</th><th>L</th><th>WIN %</th><th>PTS</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeAdminText(r.name)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.lost}</td><td>${winPct(r)}</td><td><strong>${r.points}</strong></td></tr>`).join("")}</tbody></table></div><p class="small-note">Monthly points are calculated from completed match scores: 3 for a win, 0 for a loss — no draws. The match's scheduled date is used; if no scheduled date exists, its record creation date is used. Ties are broken by wins, then win percentage.</p>`;
  };
  select.addEventListener("change",()=>renderMonth(select.value));
  renderMonth(select.value);
@@ -2130,7 +2130,7 @@ async function showPlayerProfile(player,stats){
  <h2>${initialsAvatar(player.display_name)}${escapeAdminText(player.display_name||"GDL Player")}</h2>
  <p class="small-note">${escapeAdminText(divisionNames)}</p>
  <div class="profile-grid">
- <div><b>${stats.played}</b>Played</div><div><b>${stats.won}-${stats.drawn}-${stats.lost}</b>W-D-L</div>
+ <div><b>${stats.played}</b>Played</div><div><b>${stats.won}-${stats.lost}</b>W-L</div>
  <div><b>${stats.points}</b>Points</div></div>
  <div id="profileRecent"><p class="small-note">Loading recent results...</p></div>
  <p class="small-note">Only display names and league statistics are shown. Account email addresses and passwords are not displayed.</p>
