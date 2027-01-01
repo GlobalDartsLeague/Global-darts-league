@@ -527,7 +527,19 @@ function showMessage(message){document.getElementById("authMessage").textContent
    also be hidden in Supabase (for example an is_public column plus RLS/RPC
    checks), because hiding it here does not stop direct API calls. */
 function isPublicDivision(d){return String(d?.name||"").trim().toLowerCase()!=="admin division";}
-function publicDivisions(){return divisions.slice();}
+function divisionOrder(d){
+ /* Nick's running order: Dartscounter Premier down to Division 5,
+    then the free divisions and Captain's, then Scolia the same way. */
+ const platform=String(d.platform||"").toLowerCase()==="scolia"?100:0;
+ const name=String(d.name||"").toLowerCase();
+ let rank=50;
+ if(name.startsWith("premier"))rank=0;
+ else if(name.startsWith("free division"))rank=20+(parseInt((name.match(/division\s*(\d+)/)||[])[1],10)||0);
+ else if(name.startsWith("division"))rank=parseInt((name.match(/division\s*(\d+)/)||[])[1],10)||10;
+ else if(name.includes("captain"))rank=30;
+ return platform+rank;
+}
+function publicDivisions(){return divisions.slice().sort((a,b)=>divisionOrder(a)-divisionOrder(b)||String(a.name).localeCompare(String(b.name)));}
 function loginPromptHtml(text){return '<p class="page-intro">'+text+'</p><p class="login-prompt"><button type="button" onclick="showPage(\'account\')">LOG IN</button></p>';}
 function pageFromHash(){
  const hash=location.hash.slice(1);
