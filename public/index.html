@@ -416,7 +416,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
 <h2 id="resultModalTitle">SUBMIT MATCH RESULT 🎯</h2>
 <p id="ocrStatus">Upload a screenshot of your Dartscounter or Scolia match result.</p>
 
-<label for="resultScreenshot">UPLOAD MATCH SCREENSHOT</label>
+<label for="resultScreenshot" id="resultScreenshotLabel">UPLOAD MATCH SCREENSHOT</label>
 <input
  type="file"
  id="resultScreenshot"
@@ -424,7 +424,7 @@ footer{text-align:center;padding:25px;background:#080c16;color:#999;margin-top:4
  required
 >
 
- <label for="statsScreenshot">
+ <label for="statsScreenshot" id="statsScreenshotLabel">
 UPLOAD SCORING STATISTICS SCREENSHOT
 </label>
 
@@ -1182,8 +1182,16 @@ function openResultWindow(match,divisionId,platform){
  document.getElementById("resultHomeLegs").value="";
  document.getElementById("resultAwayLegs").value="";
 
- document.getElementById("ocrStatus").textContent=
-  "Upload both "+(normalPlatform==="scolia"?"Scolia":"Dartscounter")+" screenshots.";
+ const isScolia=normalPlatform==="scolia";
+ document.getElementById("statsScreenshotLabel").style.display=isScolia?"none":"";
+ document.getElementById("statsScreenshot").style.display=isScolia?"none":"";
+ document.getElementById("resultScreenshotLabel").textContent=isScolia
+  ?"UPLOAD SCOLIA STATISTICS SCREENSHOT":"UPLOAD MATCH SCREENSHOT";
+ document.getElementById("readScreenshotButton").textContent=isScolia
+  ?"READ SCREENSHOT":"READ BOTH SCREENSHOTS";
+ document.getElementById("ocrStatus").textContent=isScolia
+  ?"Upload your one Scolia statistics screenshot (the Statistics for All legs screen)."
+  :"Upload both Dartscounter screenshots.";
 
  document.getElementById("readScreenshotButton").disabled=false;
  document.getElementById("submitResultButton").disabled=false;
@@ -1242,19 +1250,20 @@ async function submitMatchResult(){
  const awayValue=document.getElementById("resultAwayLegs").value.trim();
  const button=document.getElementById("submitResultButton");
 
- if(!matchFile||!statsFile){
-  alert("Please upload BOTH screenshots.");
+ const isScolia=String(activeResultMatch.platform||"").toLowerCase()==="scolia";
+ if(!matchFile||(!isScolia&&!statsFile)){
+  alert(isScolia?"Please upload your Scolia screenshot.":"Please upload BOTH screenshots.");
   return;
  }
 
  const allowedTypes=["image/jpeg","image/png","image/webp"];
 
- if(!allowedTypes.includes(matchFile.type)||!allowedTypes.includes(statsFile.type)){
+ if(!allowedTypes.includes(matchFile.type)||(!isScolia&&!allowedTypes.includes(statsFile.type))){
   alert("Please use JPG, PNG or WEBP screenshots.");
   return;
  }
 
- if(matchFile.size>10*1024*1024||statsFile.size>10*1024*1024){
+ if(matchFile.size>10*1024*1024||(!isScolia&&statsFile.size>10*1024*1024)){
   alert("Each screenshot must be 10MB or smaller.");
   return;
  }
@@ -1299,10 +1308,10 @@ async function submitMatchResult(){
   return;
  }
 
- if(!confirm("Submit "+homeLegs+" - "+awayLegs+" and both screenshots to your opponent?"))return;
+ if(!confirm("Submit "+homeLegs+" - "+awayLegs+" and "+(isScolia?"your screenshot":"both screenshots")+" to your opponent?"))return;
 
  button.disabled=true;
- button.textContent="UPLOADING BOTH SCREENSHOTS...";
+ button.textContent=isScolia?"UPLOADING SCREENSHOT...":"UPLOADING BOTH SCREENSHOTS...";
 
  try{
   const makePath=(file)=>{
@@ -1315,7 +1324,7 @@ async function submitMatchResult(){
   };
 
   const matchEvidencePath=makePath(matchFile);
-  const statsEvidencePath=makePath(statsFile);
+  const statsEvidencePath=isScolia?null:makePath(statsFile);
 
   const {error:matchUploadError}=await client.storage
    .from("match-evidence")
@@ -1325,14 +1334,14 @@ async function submitMatchResult(){
    throw new Error("Match screenshot upload failed: "+matchUploadError.message);
   }
 
-  button.textContent="UPLOADING STATISTICS SCREENSHOT...";
-
-  const {error:statsUploadError}=await client.storage
-   .from("match-evidence")
-   .upload(statsEvidencePath,statsFile,{upsert:false});
-
-  if(statsUploadError){
-   throw new Error("Statistics screenshot upload failed: "+statsUploadError.message);
+  if(!isScolia){
+   button.textContent="UPLOADING STATISTICS SCREENSHOT...";
+   const {error:statsUploadError}=await client.storage
+    .from("match-evidence")
+    .upload(statsEvidencePath,statsFile,{upsert:false});
+   if(statsUploadError){
+    throw new Error("Statistics screenshot upload failed: "+statsUploadError.message);
+   }
   }
 
   button.textContent="CREATING RESULT SUBMISSION...";
@@ -1358,7 +1367,7 @@ async function submitMatchResult(){
 
   activeResultSubmission=submission.id;
 
-  button.textContent="SAVING BOTH SCREENSHOTS...";
+  button.textContent=isScolia?"SAVING SCREENSHOT...":"SAVING BOTH SCREENSHOTS...";
 
   const parsedStats=parseStatsFromOcrText(ocrText);
   let homeStats=parsedStats.left,awayStats=parsedStats.right;
@@ -1393,10 +1402,10 @@ async function submitMatchResult(){
   );
 
   if(confirmError){
-   throw new Error("Both screenshots were uploaded, but result confirmation failed: "+confirmError.message);
+   throw new Error("Your screenshot was uploaded, but result confirmation failed: "+confirmError.message);
   }
 
-  alert("Both screenshots uploaded successfully. Your opponent can now review the result and evidence.");
+  alert((isScolia?"Screenshot":"Both screenshots")+" uploaded successfully. Your opponent can now review the result and evidence.");
 
   closeResultWindow();
   await renderLeagueViews();
@@ -2212,8 +2221,9 @@ window.readMatchScreenshot = async function () {
  const button=document.getElementById("readScreenshotButton");
  const preview=document.getElementById("matchReportPreview");
 
- if(!matchFile||!statsFile){
-  status.textContent="Please upload BOTH screenshots first.";
+ const isScolia=String(activeResultMatch?.platform||"").toLowerCase()==="scolia";
+ if(!matchFile||(!isScolia&&!statsFile)){
+  status.textContent=isScolia?"Please upload your Scolia screenshot first.":"Please upload BOTH screenshots first.";
   return;
  }
 
@@ -2448,6 +2458,87 @@ window.readMatchScreenshot = async function () {
   }));
  }
 
+
+ function scoliaCardCanvas(image){
+  /* Scolia shows every stat on one white card. Find that card (the
+     long mostly-white stretch of the screenshot) and read it as-is:
+     the orange left column vanishes under the contrast treatment
+     used for Dartscounter, so no contrast stretch here. Tested
+     against a real Scolia screenshot: every row read correctly. */
+  const width=image.naturalWidth,height=image.naturalHeight;
+  const probe=document.createElement("canvas");
+  probe.width=width;probe.height=height;
+  const pctx=probe.getContext("2d");
+  pctx.drawImage(image,0,0,width,height);
+  let top=0,bottom=height;
+  try{
+   const data=pctx.getImageData(0,0,width,height).data;
+   const runs=[];let start=null;
+   for(let y=0;y<height;y++){
+    let white=0,samples=0;
+    for(let x=0;x<width;x+=4){
+     const i=(y*width+x)*4;
+     if(data[i]*.299+data[i+1]*.587+data[i+2]*.114>235)white++;
+     samples++;
+    }
+    const isWhite=white/samples>.65;
+    if(isWhite&&start===null)start=y;
+    if(!isWhite&&start!==null){runs.push([start,y]);start=null;}
+   }
+   if(start!==null)runs.push([start,height]);
+   const merged=[];
+   for(const run of runs){
+    const last=merged[merged.length-1];
+    if(last&&run[0]-last[1]<height*.02)last[1]=run[1];
+    else merged.push([run[0],run[1]]);
+   }
+   const card=merged.filter(run=>run[1]-run[0]>height*.3)
+    .sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];
+   if(card){top=card[0];bottom=card[1];}
+  }catch(error){/* fall back to the whole screenshot */}
+  const cropHeight=Math.max(1,bottom-top);
+  const scale=Math.min(2,1600/width);
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(cropHeight*scale);
+  const ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(image,0,top,width,cropHeight,0,0,canvas.width,canvas.height);
+  return canvas;
+ }
+
+ function parseScoliaText(text){
+  /* Scolia rows read as "left value  Label  right value". Map them
+     onto the same labels the Dartscounter summary uses so the
+     league-table stats pick them up unchanged. Scolia has no
+     highest-score row, so that stat stays empty for Scolia games. */
+  const rows=[
+   ["Legs won","Legs won"],["Average","3-dart average"],["Scoring","Scoring"],
+   ["First 9 Avg.","First 9 avg."],["Checkout","Checkout rate"],
+   ["Checkout rate","Checkouts"],["Highest Finish","Highest finish"],
+   ["Throws","Throws"],["Best Leg","Best leg"],
+   ["60+","60+"],["80+","80+"],["100+","100+"],["140+","140+"],["180","180"]
+  ];
+  const lines=String(text||"").split("\n").map(line=>line.trim()).filter(Boolean);
+  const found=[];
+  for(const [scoliaLabel,label] of rows){
+   const pattern=new RegExp("^(\\S+)\\s+"+scoliaLabel.replace(/[+]/g,"\\+")+"\\s+(\\S+)$","i");
+   const line=lines.find(item=>pattern.test(item));
+   const match=line?line.match(pattern):null;
+   found.push({label:label,left:match?match[1]:"CHECK",right:match?match[2]:"CHECK"});
+  }
+  let names=["Player 1","Player 2"];
+  const legsIndex=lines.findIndex(line=>/Legs won/i.test(line));
+  if(legsIndex>0){
+   const nameLine=lines[legsIndex-1].replace(/[^A-Za-z0-9_ ]/g," ").trim();
+   const parts=nameLine.split(/\s{2,}|\t/).map(part=>part.trim()).filter(Boolean);
+   if(parts.length>=2)names=[parts[0],parts[parts.length-1]];
+   else if(parts.length===1)names=[parts[0],"Player 2"];
+  }
+  return{names:names,rows:found};
+ }
+
  function escapeText(value){
   return String(value||"").replace(/[&<>"']/g,char=>({
    "&":"&amp;",
@@ -2541,6 +2632,30 @@ window.readMatchScreenshot = async function () {
   worker=await window.Tesseract.createWorker("eng");
 
   const matchImage=await loadImage(matchFile);
+
+  if(isScolia){
+   status.textContent="Reading Scolia statistics...";
+   const cardResult=await recognise(scoliaCardCanvas(matchImage),"6");
+   const parsed=parseScoliaText(cardResult.data.text||"");
+   const summary=parsed.names[0]+" v "+parsed.names[1]+"\n\n"+
+    parsed.rows.map(row=>row.label+": "+row.left+" - "+row.right).join("\n");
+   output.value="MATCH DETAILS\n\n"+summary;
+   preview.innerHTML=`
+    <div class="ocr-report">
+     <h3>🎯 SCOLIA STATISTICS</h3>
+     <table>
+      <tr><th>Statistic</th><th>${escapeText(parsed.names[0])}</th><th>${escapeText(parsed.names[1])}</th></tr>
+      ${buildTable(parsed.rows)}
+     </table>
+     <p class="ocr-report-note">
+      Check the names and all statistics against your Scolia
+      screenshot. CHECK means that row could not be read.
+     </p>
+    </div>`;
+   status.textContent="OCR finished. Check all figures before submitting.";
+   return;
+  }
+
   const statsImage=await loadImage(statsFile);
 
   status.textContent="Reading match details...";
@@ -2710,7 +2825,7 @@ window.readMatchScreenshot = async function () {
   }
 
   button.disabled=false;
-  button.textContent="READ BOTH SCREENSHOTS";
+  button.textContent=isScolia?"READ SCREENSHOT":"READ BOTH SCREENSHOTS";
  }
 };
 
